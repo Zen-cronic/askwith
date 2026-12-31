@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Brand } from "@/components/look-art";
 import "../landing.css";
 import "../results/results.css";
+import { NewTab } from "@/components/new-tab";
 
 export const metadata: Metadata = { title: "Privacy | Askwith" };
 
@@ -44,7 +45,7 @@ export default function Privacy() {
             We delete your video at Sign-Speak once it has been read. Sign-Speak keeps deleted files for up to 14 days, and readings and signed clips for 30 days. Its terms let it keep and train on what you send, with no end date.
           </p>
           <p>
-            <a href="https://www.sign-speak.com/legal/commercial">Sign-Speak’s terms</a>
+            <NewTab href="https://www.sign-speak.com/legal/commercial">Sign-Speak’s terms</NewTab>
           </p>
         </section>
         <section>

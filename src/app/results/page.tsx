@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Brand } from "@/components/look-art";
 import "../landing.css";
 import "./results.css";
+import { NewTab } from "@/components/new-tab";
 
 export const metadata: Metadata = { title: "What we tested | Askwith" };
 
@@ -73,7 +74,7 @@ export default function Results() {
             We ran 14 clips of people signing and got 13 readings from IRIS 5. By our own comparison, the meaning changed in 5. The clips were signed from written English, so this isn’t a score for IRIS 5. It is why the manager sees nothing until the worker approves the English.
           </p>
           <p>
-            <a href="https://huggingface.co/datasets/facebook/2M-Flores-ASL">The clips, from 2M-Flores ASL</a>
+            <NewTab href="https://huggingface.co/datasets/facebook/2M-Flores-ASL">The clips, from 2M-Flores ASL</NewTab>
           </p>
         </section>
         <section>

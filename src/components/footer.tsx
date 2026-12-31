@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Mark } from "./look-art";
 import "./footer.css";
+import { NewTab } from "./new-tab";
 
 const groups = [
   {
@@ -37,17 +38,13 @@ export function Footer() {
   // Pages where someone is working get one short row, so the footer never competes with the task.
   if (isPrivate || path === "/demo") {
     // A private page opens these in a new tab, so nobody loses it before saving the link.
-    const tab = isPrivate ? { target: "_blank", rel: "noreferrer" } : {};
+    const Link = isPrivate ? NewTab : "a";
     return (
       <footer className="wrap foot-row">
         <nav aria-label="Footer">
           {!isPrivate && <a href="/">How it works</a>}
-          <a href="/results" {...tab}>
-            What we tested
-          </a>
-          <a href="/privacy" {...tab}>
-            Privacy
-          </a>
+          <Link href="/results">What we tested</Link>
+          <Link href="/privacy">Privacy</Link>
         </nav>
         <small>© 2026 Askwith</small>
       </footer>
@@ -71,7 +68,7 @@ export function Footer() {
               <ul>
                 {links.map(([name, href]) => (
                   <li key={name}>
-                    <a href={href}>{name}</a>
+                    {href.startsWith("http") ? <NewTab href={href}>{name}</NewTab> : <a href={href}>{name}</a>}
                   </li>
                 ))}
               </ul>

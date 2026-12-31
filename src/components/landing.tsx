@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { Brand, ImpactArt, Meetings, Room, Sticker } from "./look-art";
 import "@/app/landing.css";
+import { NewTab } from "./new-tab";
 
 const captions = [
   "You sign one request for every meeting.",
@@ -42,17 +43,17 @@ function Impact() {
             A deaf worker asked again and again for ASL interpreters at required
             meetings. A jury found against FedEx in 2006.
           </p>
-          <a href="https://www.eeoc.gov/newsroom/supreme-court-denies-fedex-bid-review-punitive-damages-award-under-disabilities-act-0">
+          <NewTab href="https://www.eeoc.gov/newsroom/supreme-court-denies-fedex-bid-review-punitive-damages-award-under-disabilities-act-0">
             EEOC on the FedEx case
-          </a>
+          </NewTab>
           <p className="land-study">
             <strong>“It felt like having a second job”</strong>
             The title of a 2022 study of 17 Deaf professionals and their access
             to interpreters at work.
           </p>
-          <a href="https://nsuworks.nova.edu/jadara/vol55/iss1/2/">
+          <NewTab href="https://nsuworks.nova.edu/jadara/vol55/iss1/2/">
             Read about the 2022 study
-          </a>
+          </NewTab>
         </div>
         <ImpactArt />
       </section>

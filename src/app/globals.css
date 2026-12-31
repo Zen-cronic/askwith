@@ -2046,3 +2046,13 @@ dialog:has(.compose-body) header {
 .slot .meeting-art { flex:none }
 .slot[data-state="past"] .meeting-art { --land-side:var(--white) }
 button.slot[data-state="booked"]:active {background:var(--leaf);color:var(--white)}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
