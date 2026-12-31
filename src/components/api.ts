@@ -221,11 +221,15 @@ export function joinPreview(key: string, receive: (data?: ManagerView) => void) 
   };
   channel.postMessage({ open: true });
   return {
-    // Waits for the board's answer, because the meeting may have changed there. A closed board never answers.
+    // Waits for the board's answer, because the meeting may have changed there. A closed board never answers,
+    // so nothing was recorded.
     post: (id: string, action: ManagerAction) =>
       new Promise<void>((resolve, reject) => {
         const sent = crypto.randomUUID();
-        const timer = setTimeout(resolve, 2500);
+        const timer = setTimeout(
+          () => waiting.get(sent)?.("The board didn't answer. Keep it open in its tab, then try again."),
+          2500,
+        );
         waiting.set(sent, (problem) => {
           clearTimeout(timer);
           waiting.delete(sent);
