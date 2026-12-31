@@ -1,6 +1,6 @@
 import clips from "@/data/sample-clips.json";
 import { listMeetings, factsMatch } from "./demo-engine";
-import type { Line } from "./api";
+import type { Line, Slot } from "./api";
 import type { MeetingStatus, RecordEvent, Series, Setting } from "@/lib/types";
 
 export const sampleSeries: Series = {
@@ -58,6 +58,10 @@ export const labels: Record<MeetingStatus, string> = {
   agreed_other: "Offer accepted",
   stopped: "Follow-ups stopped",
 };
+
+// Meetings still ahead with nobody booked, that the worker still wants an interpreter for.
+export const isOpen = (m: Slot) =>
+  !m.wentAheadWithout && ["asked", "still_asking", "your_decision"].includes(m.status);
 
 export function dayLabel(day: string, short = false) {
   return new Date(day + "T12:00:00").toLocaleDateString(

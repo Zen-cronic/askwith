@@ -178,7 +178,7 @@ export function startCamera() {
 
 // The sample link stays in this browser. A closed or deleted board ends the preview.
 export type ManagerAction =
-  | { type: "booking"; provider: string }
+  | { type: "booking"; provider: string; meetingIds: string[] }
   | { type: "booking_cancelled"; text: string }
   | { type: "promise"; answerBy: string }
   | { type: "reply"; text: string };

@@ -17,6 +17,7 @@ import {
   firstEvent,
   formatTime,
   initialRequest,
+  isOpen,
   roles,
   sample,
   sampleDay,
@@ -227,14 +228,21 @@ export function Board({ remote }: { remote?: Remote }) {
     setRecord((old) => old.concat(additions));
   }
   function send(id: string, action: api.ManagerAction) {
+    if (action.type === "booking") {
+      const { provider, meetingIds } = action;
+      const ids = meetings
+        .filter((m) => meetingIds.includes(m.id) && (isOpen(m) || (m.status === "stopped" && !m.wentAheadWithout)))
+        .map((m) => m.id);
+      if (ids.length) add(ids, { type: "booking", by: "manager", provider, humanInterpreter: true });
+      return;
+    }
     const target = meetings.find((m) => m.id === id);
     if (!target || target.wentAheadWithout) return;
     if (action.type === "booking_cancelled") {
       if (target.status === "booked") add([id], { ...action, by: "manager" });
       return;
     }
-    const stoppedBooking = target.status === "stopped" && action.type === "booking";
-    if (!["asked", "still_asking"].includes(target.status) && !stoppedBooking) return;
+    if (!["asked", "still_asking"].includes(target.status)) return;
     if (action.type === "reply") {
       const reading = readReply(action.text);
       add(
@@ -242,8 +250,7 @@ export function Board({ remote }: { remote?: Remote }) {
         { ...action, by: "manager", reading },
         { type: "question", by: "app", text: nextQuestion(reading, target) },
       );
-    } else if (action.type === "booking") add([id], { ...action, by: "manager", humanInterpreter: true });
-    else add([id], { ...action, by: "manager" });
+    } else add([id], { ...action, by: "manager" });
   }
   function close() {
     if (links) {
@@ -526,12 +533,7 @@ export function Board({ remote }: { remote?: Remote }) {
               }
               stop={() =>
                 act(async () => {
-                  const meetingIds = meetings
-                    .filter(
-                      (m) =>
-                        !m.wentAheadWithout && ["asked", "still_asking", "your_decision"].includes(m.status),
-                    )
-                    .map((m) => m.id);
+                  const meetingIds = meetings.filter(isOpen).map((m) => m.id);
                   if (meetingIds.length) {
                     if (remote) await apply(api.stop(remote.token, { meetingIds }));
                     else add(meetingIds, { type: "stopped", by: "worker" });

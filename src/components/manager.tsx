@@ -8,7 +8,8 @@ import { readReply } from "./demo-engine";
 import { weekdays, weekdayOf } from "@/lib/dates";
 import { dateInReply } from "@/lib/facts";
 import type { MeetingStatus } from "@/lib/types";
-import { dayLabel, formatTime, labels, roles, sampleReply, sample } from "./series";
+import { Choice } from "./choice";
+import { dayLabel, formatTime, isOpen, labels, roles, sampleReply, sample } from "./series";
 
 export const pastLabel = "Went ahead with no interpreter booked";
 export function Status({ state, past, person }: { state: MeetingStatus; past?: boolean; person: string }) {
@@ -55,6 +56,7 @@ export function Manager({ view, token, selected, select, send, decide }: Props) 
   );
   const [draft, setDraft] = useState(answer || !decide ? "" : sampleReply);
   const [provider, setProvider] = useState("");
+  const [every, setEvery] = useState(false);
   const [deadline, setDeadline] = useState("");
   useEffect(() => {
     setDeadline(dateInReply(answer?.text || "", view.today) ?? "");
@@ -81,6 +83,9 @@ export function Manager({ view, token, selected, select, send, decide }: Props) 
   const active = !wentAheadWithout && (status === "asked" || status === "still_asking");
   // Someone who stopped asking hasn't refused an interpreter, so a booking can still be confirmed.
   const bookable = active || (status === "stopped" && !wentAheadWithout);
+  const open = view.meetings.filter(isOpen);
+  const choosable = open.length > 1 && open.includes(meeting);
+  const booked = every && choosable ? open.map((m) => m.id) : [meeting.id];
   const showRequest = !decide || mode === "reply";
   async function post(action: api.ManagerAction) {
     if (busy) return;
@@ -97,7 +102,14 @@ export function Manager({ view, token, selected, select, send, decide }: Props) 
     }
   }
   const confirm = (
-    <button disabled={busy} className={mode === "result" ? "primary" : ""} onClick={() => setMode("confirm")}>
+    <button
+      disabled={busy}
+      className={mode === "result" ? "primary" : ""}
+      onClick={() => {
+        setEvery(false);
+        setMode("confirm");
+      }}
+    >
       Confirm a booking
     </button>
   );
@@ -216,7 +228,7 @@ export function Manager({ view, token, selected, select, send, decide }: Props) 
           onSubmit={(e) => {
             e.preventDefault();
             if (!provider.trim()) return;
-            post({ type: "booking", provider: provider.trim() });
+            post({ type: "booking", provider: provider.trim(), meetingIds: booked });
           }}
         >
           <h3>Confirm the booking</h3>
@@ -224,8 +236,18 @@ export function Manager({ view, token, selected, select, send, decide }: Props) 
             Interpreter or agency name
             <input required maxLength={120} value={provider} onChange={(e) => setProvider(e.target.value)} />
           </label>
-          <label key={meeting.id} className="check">
-            <input type="checkbox" required />I confirm a human ASL interpreter is booked for {date}.
+          {choosable && (
+            <Choice
+              label="Meetings to confirm"
+              options={["This meeting", "All " + open.length + " open meetings"]}
+              chosen={every ? 1 : 0}
+              choose={(i) => setEvery(i === 1)}
+            />
+          )}
+          <label key={booked.join()} className="check">
+            <input type="checkbox" required />
+            I confirm a human ASL interpreter is booked for{" "}
+            {booked.length > 1 ? "all " + booked.length + " open meetings" : date}.
           </label>
           <button className="primary" disabled={busy || !/\p{L}{2}/u.test(provider)}>
             Confirm booking
@@ -379,7 +401,13 @@ function RealManager({ token }: { token: string }) {
     select(id);
     switch (action.type) {
       case "booking":
-        update(await api.book(token, { meetingIds, provider: action.provider, humanInterpreter: true }));
+        update(
+          await api.book(token, {
+            meetingIds: action.meetingIds,
+            provider: action.provider,
+            humanInterpreter: true,
+          }),
+        );
         break;
       case "booking_cancelled":
         update(await api.cancelBooking(token, { meetingIds, text: action.text }));
