@@ -40,15 +40,20 @@ const score = {
   },
 };
 
+// The very first run, before any change to the rules. Kept so the later score can be read beside it.
+const first = { rightFollowUp: 31, readAsBookedByMistake: 0, meetingsMarkedBooked: 0 };
+const changed =
+  "After the first run, a code review asked for two changes: saying that captions or notes are unavailable is no longer an offer, and \"I'll tell you by\" a date means they are checking. Nobody looked at which of these 40 replies were misread before making them.";
+
 const table = [
-  `| ${rows.length} manager replies | Still Asking rules | Keyword rule |`,
-  "|---|---|---|",
-  `| Right kind of follow-up question | ${score.rules.rightFollowUp} | ${score.keywords.rightFollowUp} |`,
-  `| Read as "booked" when it wasn't | ${score.rules.readAsBookedByMistake} | ${score.keywords.readAsBookedByMistake} |`,
-  `| Meetings marked booked from words alone | ${score.rules.meetingsMarkedBooked} | ${score.keywords.meetingsMarkedBooked} |`,
+  `| ${rows.length} manager replies | Still Asking, first run | Still Asking, now | Keyword rule |`,
+  "|---|---|---|---|",
+  `| Right kind of follow-up question | ${first.rightFollowUp} | ${score.rules.rightFollowUp} | ${score.keywords.rightFollowUp} |`,
+  `| Read as "booked" when it wasn't | ${first.readAsBookedByMistake} | ${score.rules.readAsBookedByMistake} | ${score.keywords.readAsBookedByMistake} |`,
+  `| Meetings marked booked from words alone | ${first.meetingsMarkedBooked} | ${score.rules.meetingsMarkedBooked} | ${score.keywords.meetingsMarkedBooked} |`,
 ].join("\n");
 
 mkdirSync("docs/results", { recursive: true });
-writeFileSync("docs/results/replies.json", JSON.stringify({ note: "We wrote and labelled these replies ourselves, before the rules were run on them.", score, rows }, null, 2) + "\n");
-writeFileSync("docs/results/replies.md", `# Reading a manager's reply\n\nWe wrote and labelled these replies ourselves, before the rules were run on them. Run it again with \`pnpm eval\`.\n\n${table}\n`);
+writeFileSync("docs/results/replies.json", JSON.stringify({ note: "We wrote and labelled these replies ourselves, before the rules were run on them.", changed, first, score, rows }, null, 2) + "\n");
+writeFileSync("docs/results/replies.md", `# Reading a manager's reply\n\nWe wrote and labelled these replies ourselves, before the rules were run on them. Run it again with \`pnpm eval\`.\n\n${table}\n\n${changed}\n`);
 console.log(table);
