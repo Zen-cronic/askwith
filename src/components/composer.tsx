@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { conflicts } from "@/lib/facts";
 import { weekdays, weekdayOf } from "@/lib/dates";
+import { proposeDays } from "@/lib/propose";
 import type { Series, Setting } from "@/lib/types";
 import { isBlockedSetting, listMeetings } from "./demo-engine";
 import * as api from "./api";
 import { Camera, durationOf, maxBytes, Player, tooLarge, tooLong, unreadable } from "./media";
-import { roles, sample, sampleLines, sampleSeries, type Request } from "./series";
+import { Choice } from "./choice";
+import {
+  dayLabel,
+  roles,
+  sample,
+  sampleDay,
+  sampleLines,
+  sampleSeries,
+  today,
+  type Request,
+} from "./series";
 
 export const retention =
   "Sign-Speak keeps deleted files for up to 14 days and readings and signed clips for 30 days. Its terms let it keep and train on what you send with no end date.";
@@ -53,16 +64,27 @@ function meetingList(series: Series) {
   }
 }
 
+// The dates alone, so they can be checked before the name, place and times are filled in.
+function datesOf(series: Series) {
+  try {
+    return listMeetings({ ...series, startTime: "00:00", endTime: "23:59" }).map((m) => dayLabel(m.date, true));
+  } catch {
+    return [];
+  }
+}
+
 function Facts({
   series,
   change,
   setting,
   zone,
+  listed,
 }: {
   series: Series;
   change: (series: Series) => void;
   setting: Setting;
   zone: string;
+  listed: boolean;
 }) {
   function field(key: Exclude<keyof Series, "weekdays">, label: string, type = "text") {
     return (
@@ -123,6 +145,7 @@ function Facts({
         {zone === "America/Toronto" ? "Eastern time" : zone.replaceAll("_", " ")}
         {dates && ", " + dates.length + (dates.length === 1 ? " meeting" : " meetings")}
       </small>
+      {listed && <p className="listed">{datesOf(series).join(", ")}</p>}
       {problem && <p role="alert">{problem}</p>}
     </div>
   );
@@ -146,6 +169,11 @@ export function Composer(props: Props) {
   const [saving, setSaving] = useState(false);
   const [available, setAvailable] = useState(true);
   const [privateSample, setPrivateSample] = useState(false);
+  const [used, setUsed] = useState("");
+  const source = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (used) source.current?.focus({ preventScroll: true });
+  }, [used]);
   const editor = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const box = editor.current;
@@ -166,6 +194,11 @@ export function Composer(props: Props) {
   const text = lines.map((l) => l.text.trim()).join(" ");
   const blocked = isBlockedSetting([text, series.name, series.place].join(" "));
   const { dates } = meetingList(series);
+  const undated = !series.weekdays.length && !series.firstDate && !series.lastDate;
+  const offer =
+    clip && !decision && step === "review" && !used && undated
+      ? proposeDays(text, localSample ? sampleDay : today(zone))
+      : null;
   // Use the actual first and last meetings, not unrelated boundary dates.
   const questions =
     dates && !decision && (step === "review" || step === "type")
@@ -218,14 +251,23 @@ export function Composer(props: Props) {
     setChecked(false);
     setPrivateSample(false);
     setSaveConsent(false);
+    setUsed("");
   }
   function useSample() {
     reset("review");
     setClip(sample.video!);
     setLines(sampleLines);
-    setSeries({ ...sampleSeries, name: roles[setting].example });
+    setSeries({
+      ...sampleSeries,
+      name: roles[setting].example,
+      weekdays: [],
+      firstDate: "",
+      lastDate: "",
+    });
   }
   async function read(file: Blob) {
+    // Days taken from an earlier signing don't belong to this one.
+    if (used) setSeries({ ...series, weekdays: [], firstDate: "", lastDate: "" });
     reset("reading");
     const id = generation.current;
     const current = () => id === generation.current;
@@ -333,6 +375,7 @@ export function Composer(props: Props) {
       series={series}
       setting={setting}
       zone={zone}
+      listed={!!used}
       change={(value) => {
         setSeries(value);
         setFold(false);
@@ -469,6 +512,7 @@ export function Composer(props: Props) {
                       </label>
                     ))}
                   </div>
+                  {localSample && text !== sample.readBack && <small>IRIS 5 returned: {sample.readBack}</small>}
                   {clip && !decision && (
                     <label className="check">
                       <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
@@ -478,6 +522,29 @@ export function Composer(props: Props) {
                 </>
               )}
             </section>
+            {(offer || used) && (
+              <div className="offer" ref={source} tabIndex={-1}>
+                <div>
+                  <strong>
+                    {offer ? "Your signing says: " + offer.label : "From your signing: " + used}.
+                  </strong>
+                  <p>Check them. The reading can be wrong.</p>
+                </div>
+                {offer && (
+                  <button
+                    disabled={saving}
+                    onClick={() => {
+                      const { label, ...days } = offer;
+                      setSeries({ ...series, ...days });
+                      setChecked(false);
+                      setUsed(label);
+                    }}
+                  >
+                    Use these days
+                  </button>
+                )}
+              </div>
+            )}
             {fold && dates && !questions.length && (
               <button className="edit-facts" onClick={() => setFold(false)}>
                 Review {dates.length} {dates.length === 1 ? "meeting" : "meetings"}
@@ -488,14 +555,12 @@ export function Composer(props: Props) {
           {step !== "reading" && (
             <>
               {localSample && !decision && !props.privateOnly && (
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={privateSample}
-                    onChange={(e) => setPrivateSample(e.target.checked)}
-                  />
-                  Create private links instead of replacing the sample board in this tab
-                </label>
+                <Choice
+                  label="Where this request goes"
+                  options={["Try it on the sample board", "Make private links to send"]}
+                  chosen={privateSample ? 1 : 0}
+                  choose={(i) => setPrivateSample(i === 1)}
+                />
               )}
               {needsConsent && (
                 <div>
