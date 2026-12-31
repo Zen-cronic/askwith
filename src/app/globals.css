@@ -12,15 +12,16 @@
 }
 :root {
   --paper: #fff;
-  --ink: #101214;
-  --quiet: #475865;
-  --line: #72808a;
-  --panel: #e9f2fe;
-  --action: #ffda36;
-  --waiting: #fff2af;
-  --focus: #0053ac;
-  --booked: #00634a;
-  --error: #ab1733;
+  --ink: #08261a;
+  --quiet: #3f5a4d;
+  --line: #6b8377;
+  --panel: #ddf5e6;
+  --band: #ff9dc4;
+  --action: #ff7db0;
+  --waiting: #ffcfe1;
+  --focus: #00509d;
+  --booked: #007a48;
+  --error: #a80f22;
   --display: "Funnel Display", sans-serif;
 }
 * {
@@ -177,7 +178,17 @@ svg:not(.mark) {
   margin-inline: auto;
 }
 .mast {
-  border-bottom: 1px solid var(--ink);
+  background: var(--band);
+}
+.mast button {
+  border-color: transparent;
+}
+.mast + .wrap > h1 {
+  background: var(--band);
+  box-shadow: 0 0 0 100vmax var(--band);
+  clip-path: inset(0 -100vmax);
+  margin: 0 0 24px;
+  padding: 4px 0 24px;
 }
 .mast .wrap,
 .brand,
@@ -478,7 +489,7 @@ dialog header button {
   flex: none;
 }
 dialog::backdrop {
-  background: rgb(16 18 20 / 0.58);
+  background: rgb(8 38 26 / 0.58);
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -1413,6 +1424,11 @@ dialog:has(.compose-body) header {
   }
 }
 @media print {
+  .mast,
+  .mast + .wrap > h1 {
+    background: none;
+    box-shadow: none;
+  }
   footer,
   .remove {
     display: none;
