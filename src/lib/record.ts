@@ -43,6 +43,16 @@ export const hasStopped = (meetingId: string, events: RecordEvent[]) => events.s
 export const wentAheadWithout = (meeting: Meeting, events: RecordEvent[], today: string) =>
   meeting.date < today && statusOf(meeting.id, events) !== "booked";
 
+// One booking can cover several meetings only while every one of them is still ahead, without an interpreter, and wanted.
+// One meeting on its own can always be booked, also when the worker stopped asking about it.
+export function canBookTogether(ids: string[], meetings: Meeting[], events: RecordEvent[], today: string): boolean {
+  if (ids.length === 1) return true;
+  return ids.length > 0 && ids.every((id) => {
+    const meeting = meetings.find((m) => m.id === id);
+    return !!meeting && meeting.date >= today && ["asked", "still_asking", "your_decision"].includes(statusOf(id, events));
+  });
+}
+
 export const isAsk = (event: RecordEvent) => event.type === "request" || event.type === "question" || event.type === "follow_up";
 
 export function countsOf(meetings: Meeting[], events: RecordEvent[]): Counts {

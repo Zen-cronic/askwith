@@ -78,14 +78,14 @@ export type ReplyResult = Pick<ReplyReading, "kind" | "missing"> & {
 export type DecisionInput = Dates & { reply: string; accept: boolean; text: string; reading?: string };
 // One submission id per message, so sending the same one again records it once.
 export type FollowUpInput = Dates & { submission: string; planned: true; text: string };
-export type Problem = { error: { code: string; message: string }; questions?: string[]; view?: WorkerView };
+export type Problem = { error: { code: string; message: string }; questions?: string[]; view?: WorkerView | ManagerView };
 
 export class ApiError extends Error {
   constructor(
     public code: string,
     message: string,
     public questions?: string[],
-    public view?: WorkerView,
+    public view?: WorkerView | ManagerView,
   ) {
     super(message);
   }
@@ -194,7 +194,14 @@ export function sharePreview(
   const channel = new BroadcastChannel(key);
   channel.onmessage = ({ data: message }) => {
     if (message.open) channel.postMessage({ view: data });
-    else if (message.action) receive(message.id, message.action);
+    else if (message.action) {
+      try {
+        receive(message.id, message.action);
+        channel.postMessage({ sent: message.sent });
+      } catch (error) {
+        channel.postMessage({ sent: message.sent, problem: messageOf(error), view: data });
+      }
+    }
   };
   channel.postMessage({ view: data });
   return () => channel.close();
@@ -207,12 +214,26 @@ export function endPreview(key: string) {
 }
 export function joinPreview(key: string, receive: (data?: ManagerView) => void) {
   const channel = new BroadcastChannel(key);
+  const waiting = new Map<string, (problem?: string) => void>();
   channel.onmessage = ({ data }) => {
     if (data.view || data.closed) receive(data.view);
+    waiting.get(data.sent)?.(data.problem);
   };
   channel.postMessage({ open: true });
   return {
-    post: (id: string, action: ManagerAction) => channel.postMessage({ id, action }),
+    // Waits for the board's answer, because the meeting may have changed there. A closed board never answers.
+    post: (id: string, action: ManagerAction) =>
+      new Promise<void>((resolve, reject) => {
+        const sent = crypto.randomUUID();
+        const timer = setTimeout(resolve, 2500);
+        waiting.set(sent, (problem) => {
+          clearTimeout(timer);
+          waiting.delete(sent);
+          if (problem) reject(new ApiError("refused", problem));
+          else resolve();
+        });
+        channel.postMessage({ id, action, sent });
+      }),
     close: () => channel.close(),
   };
 }

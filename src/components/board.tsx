@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { wentAheadWithout } from "@/lib/record";
+import { canBookTogether, wentAheadWithout } from "@/lib/record";
 import { readReply, nextQuestion, counts, statuses, listMeetings } from "./demo-engine";
 import * as api from "./api";
 import { Opening, PrivateLink, usePrivateView, useSharedVideo } from "./private-view";
@@ -153,6 +153,8 @@ function CopyLink({ label, value }: { label: string; value: string }) {
 export function Board({ remote }: { remote?: Remote }) {
   const [request, setRequest] = useState<Request>(initialRequest);
   const [record, setRecord] = useState(() => [firstEvent(initialRequest)]);
+  const latest = useRef(record); // the record as it is now, also between two quick changes
+  latest.current = record;
   const [choice, setChoice] = useState("");
   const [panel, setPanel] = useState<Panel>();
   const [plan, setPlan] = useState<api.Plan>();
@@ -223,17 +225,23 @@ export function Board({ remote }: { remote?: Remote }) {
   useEffect(() => {
     if (remote || deleted || typeof BroadcastChannel === "undefined") return;
     return api.sharePreview(record[0].id, localView, (id, action) => {
-      send(id, action);
       if (!panel) setChoice(id);
+      send(id, action);
     });
   }, [record, request, deleted, remote, panel]);
   function add(ids: string[], ...entries: Entry[]) {
     const additions = entries.map((entry) => eventFor(ids, entry));
-    setRecord((old) => old.concat(additions));
+    latest.current = latest.current.concat(additions);
+    setRecord(latest.current);
   }
   function send(id: string, action: api.ManagerAction) {
     if (action.type === "booking") {
       const { provider, meetingIds } = action;
+      if (!canBookTogether(meetingIds, dates, latest.current, day))
+        throw new api.ApiError(
+          "meetings_changed",
+          "One of these meetings changed. Check the list and confirm again.",
+        );
       const ids = meetings
         .filter((m) => meetingIds.includes(m.id) && (isOpen(m) || (m.status === "stopped" && !m.wentAheadWithout)))
         .map((m) => m.id);
@@ -286,7 +294,7 @@ export function Board({ remote }: { remote?: Remote }) {
     try {
       remote!.update(await run);
     } catch (err) {
-      if (err instanceof api.ApiError && err.view) remote!.update(err.view);
+      if (err instanceof api.ApiError && err.view) remote!.update(err.view as api.WorkerView);
       throw err;
     }
   }

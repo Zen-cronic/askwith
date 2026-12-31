@@ -399,6 +399,15 @@ function RealManager({ token }: { token: string }) {
   async function send(id: string, action: api.ManagerAction) {
     const meetingIds = [id];
     select(id);
+    try {
+      await write(meetingIds, action);
+    } catch (err) {
+      // A refused booking brings the newer list with it.
+      if (err instanceof api.ApiError && err.view) update(err.view as api.ManagerView);
+      throw err;
+    }
+  }
+  async function write(meetingIds: string[], action: api.ManagerAction) {
     switch (action.type) {
       case "booking":
         update(
@@ -449,7 +458,7 @@ export function ReplyPreview({ linkKey, initial }: { linkKey: string; initial: s
       <Manager
         key={selected}
         {...{ view, selected, select }}
-        send={(id, action) => connection.current?.post(id, action)}
+        send={async (id, action) => connection.current?.post(id, action)}
       />
     </main>
   );
