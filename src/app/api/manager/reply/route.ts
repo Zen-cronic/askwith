@@ -1,6 +1,6 @@
 import { dateInReply } from "../../../../lib/facts.ts";
 import { nextQuestion, readReply } from "../../../../lib/reply.ts";
-import { statusOf } from "../../../../lib/record.ts";
+import { hasStopped } from "../../../../lib/record.ts";
 import type { Meeting, RecordEvent } from "../../../../lib/types.ts";
 import { jsonBody, open, Problem, reply, route } from "../../../../server/http.ts";
 import { meetingIds, text } from "../../../../server/input.ts";
@@ -17,7 +17,7 @@ export const POST = route(async (request) => {
   const now = await change(all.saved.id, all, (current) => {
     const { saved, events } = current;
     const still = openMeetings(saved, events);
-    const rest = still.length ? still : saved.meetings.filter((m) => statusOf(m.id, events) !== "stopped");
+    const rest = still.length ? still : saved.meetings.filter((m) => !hasStopped(m.id, events));
     if (body.meetingIds === undefined && !rest.length) throw new Problem(409, "stopped", "The person who asked has stopped asking.");
     const ids = meetingIds(body.meetingIds, saved.meetings, rest);
     refuseStopped(current, ids);

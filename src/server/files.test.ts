@@ -1,7 +1,7 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const blob = vi.hoisted(() => ({ put: vi.fn(), get: vi.fn() }));
 vi.mock("@vercel/blob", async (original) => ({ ...(await original<object>()), ...blob }));
@@ -21,6 +21,32 @@ describe.each([["memory", memoryFiles()], ["disk", diskFiles(folder)]])("replaci
     expect(await files.swap("a/job", "two 1", "late")).toBe(false);
     expect(await files.read("a/job")).toBeNull();
   });
+});
+
+describe.each([["memory", memoryFiles()], ["disk", diskFiles(folder)]])("how long a file is kept, in %s", (_name, files) => {
+  beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-04T15:00:00Z") }));
+  afterEach(() => void vi.useRealTimers());
+  it("removes it after its days, also when nobody asks for it", async () => {
+    await files.write("readings/keep/two", "x", 2);
+    await files.create("readings/keep/default", "x");
+    await files.write("readings/keep/long", "x", 1);
+    await files.swap("readings/keep/long", "x", "y", 38);
+    const on = async (day: string) => (vi.setSystemTime(new Date(day)), files.list("readings/keep"));
+    expect(await on("2027-01-06T23:59:00Z")).toEqual(["readings/keep/default", "readings/keep/long", "readings/keep/two"]);
+    expect(await on("2027-01-07T00:00:00Z")).toEqual(["readings/keep/default", "readings/keep/long"]);
+    expect(await files.read("readings/keep/two")).toBeNull();
+    expect(await on("2027-01-19T00:00:00Z")).toEqual(["readings/keep/long"]);
+    expect(await on("2027-02-11T23:59:00Z")).toEqual(["readings/keep/long"]);
+    expect(await on("2027-02-12T00:00:00Z")).toEqual([]);
+  });
+});
+
+it("the disk store never clears files that aren't its own", async () => {
+  const other = join(folder, "notes.txt");
+  await writeFile(other, "mine");
+  await utimes(other, new Date(0), new Date(0));
+  await diskFiles(folder).write("readings/x/job", "x");
+  expect(await readFile(other, "utf8")).toBe("mine");
 });
 
 describe("Vercel Blob", () => {

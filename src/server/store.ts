@@ -52,7 +52,7 @@ export type Loaded = { saved: StoredRequest; events: RecordEvent[]; version: num
 export interface Store {
   createRequest(request: StoredRequest): Promise<void>;
   requestIdFor(managerHash: string): Promise<string | null>;
-  // Null once the request is deleted, always read past any cache.
+  // Null once the request is deleted or past its last day, always read past any cache.
   getRequest(id: string): Promise<StoredRequest | null>;
   load(id: string): Promise<Loaded | null>;
   // False when nothing was added since that version. Costs no listing.
@@ -101,7 +101,8 @@ function storeOn(files: Files): Store {
   const full = new Set<string>();
   const getRequest = async (id: string) => {
     const found = await json<StoredRequest | Deleted>(`requests/${id}/request`);
-    return found && !("deleted" in found) ? found : null;
+    // The files are removed after the last day. A store that is late with that doesn't bring the request back.
+    return found && !("deleted" in found) && new Date().toISOString().slice(0, 10) <= lastDayOf(found) ? found : null;
   };
   // Takes the first free number up to the limit. Each number can be taken once, so the limit holds in any order.
   const takeNumber = async (name: string, taken: string[], limit: number) => {

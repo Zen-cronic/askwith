@@ -3,7 +3,7 @@ import { factsMatch } from "../lib/facts.ts";
 import { isBlockedSetting } from "../lib/series.ts";
 import { Problem } from "./http.ts";
 import * as signSpeak from "./sign-speak.ts";
-import { signedFolder, store, type Job } from "./store.ts";
+import { lastDayOf, requestFolder, signedFolder, store, type Job, type StoredRequest } from "./store.ts";
 
 export const mostBytes = 4 * 1024 * 1024;
 export const mostSeconds = 60;
@@ -37,6 +37,16 @@ export async function dropJob(job: Job): Promise<boolean> {
   return gone && !last.maybeLeft;
 }
 
+// A recording the worker used for this request, whose upload couldn't be deleted yet. The request remembers it, so deleting
+// the request tries again and only says "deleted at Sign-Speak" when it is gone.
+export async function rememberUpload(request: StoredRequest, reading: Job): Promise<Job | null> {
+  if (!reading.fileId && !reading.maybeLeft) return null;
+  const id = `${requestFolder(request.id)}/uploads/${reading.id.split("/").at(-1)}`;
+  const job: Job = { id, kind: "cleanup", type: reading.type, createdAt: reading.createdAt, state: "failed", key: "", fileId: reading.fileId, maybeLeft: reading.maybeLeft, until: lastDayOf(request) };
+  await store().createJob(job); // false when it is there already
+  return job;
+}
+
 // Another check was faster, or the request or reading was deleted. Nothing is saved, and the current state counts.
 class Overtaken extends Error {}
 const deleted = (job: Job): Job => ({ id: job.id, kind: job.kind, type: job.type, createdAt: job.createdAt, key: "", state: "failed", message: "This was deleted." });
@@ -53,12 +63,13 @@ const save = async (from: Job, to: Job): Promise<Job> => (await store().moveJob(
 const stillWanted = async (job: Job) => (job.kind === "signed" ? store().getRequest(job.id.split("/")[1]) : store().getJob(job.id)).then((found) => found !== null);
 
 // The one way anything is sent to Sign-Speak. The caller has just noted the step on the job, so a deletion can see it.
-// The last thing before sending is a look at whether the request or reading was deleted.
-async function send<T>(noted: Job, run: () => Promise<T>): Promise<T> {
-  if (await stillWanted(noted)) return run();
-  await dropJob(noted);
-  throw new Overtaken();
-}
+// The last thing before each attempt is a look at whether the request or reading was deleted.
+const send = <T>(noted: Job, run: (check: signSpeak.Check) => Promise<T>): Promise<T> =>
+  run(async () => {
+    if (await stillWanted(noted)) return;
+    await dropJob(noted);
+    throw new Overtaken();
+  });
 
 // Uploads a clip and keeps our own copy. Whatever fails after that, the upload is saved in the job or deleted again.
 async function uploadClip(from: Job, step: Partial<Job>, clipOf: () => Promise<signSpeak.Clip>): Promise<Job> {
@@ -67,7 +78,7 @@ async function uploadClip(from: Job, step: Partial<Job>, clipOf: () => Promise<s
   let fileId: string | undefined;
   try {
     const clip = await clipOf();
-    fileId = await send(sending, () => ((sent = true), signSpeak.upload(clip)));
+    fileId = await send(sending, (check) => signSpeak.upload(clip, async () => { await check(); sent = true; }));
     await store().putVideo(from.id, clip.bytes, from.until);
     return await note(sending, { state: "uploaded", fileId, jobId: undefined, key: randomUUID(), since: undefined, maybeLeft: from.maybeLeft });
   } catch (error) {
@@ -109,7 +120,7 @@ async function readWhenReady(job: Job): Promise<Job> {
   if (file.state === "processing") return job;
   if (file.seconds && file.seconds > mostSeconds + 1) return fail(job, tooLong);
   const noted = await note(job, {});
-  const jobId = await send(noted, () => signSpeak.startReading(job.fileId!, job.key)); // the same key, so two checks start one reading
+  const jobId = await send(noted, (check) => signSpeak.startReading(job.fileId!, job.key, check)); // the same key, so two checks start one reading
   return save(noted, { ...noted, state: "reading", jobId });
 }
 
@@ -145,7 +156,7 @@ async function begin(job: Job): Promise<Job> {
   const noted = await note(job, { counted: true, createdAt: new Date().toISOString() });
   let jobId: string;
   try {
-    jobId = await send(noted, () => signSpeak.startSigning(job.text!, job.key));
+    jobId = await send(noted, (check) => signSpeak.startSigning(job.text!, job.key, check));
   } catch (error) {
     if (!(error instanceof Overtaken)) await save(noted, { ...noted, state: "failed", message: notMade });
     throw error;

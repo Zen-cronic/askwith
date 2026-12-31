@@ -1,6 +1,6 @@
 import { statusOf } from "../../../../lib/record.ts";
-import { dropJob } from "../../../../server/clips.ts";
-import { hash, jsonBody, open, Problem, reply, route } from "../../../../server/http.ts";
+import { dropJob, rememberUpload } from "../../../../server/clips.ts";
+import { hash, jsonBody, open, Problem, reply, route, stillThere } from "../../../../server/http.ts";
 import { meetingIds, text, yesOrNo } from "../../../../server/input.ts";
 import { readingFolder, store } from "../../../../server/store.ts";
 import { change, stamp, workerView } from "../../../../server/views.ts";
@@ -26,6 +26,11 @@ export const POST = route(async (request) => {
     }
     return { events: [{ ...stamp(ids), type: "decision", by: "worker", accept, text: words, signed: !!reading, replyId }] };
   });
-  if (reading) await dropJob(reading);
+  if (reading) {
+    const left = await rememberUpload(all.saved, reading);
+    await dropJob(reading);
+    if (left && !(await store().getRequest(all.saved.id))) await dropJob(left); // deleted meanwhile, so nothing stays behind
+    await stillThere(all.saved.id);
+  }
   return reply(workerView(now));
 });

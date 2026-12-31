@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { dayAt, isTimeZone } from "../../../lib/dates.ts";
 import { conflicts } from "../../../lib/facts.ts";
 import type { Setting } from "../../../lib/types.ts";
-import { dropJob, refuseBlocked } from "../../../server/clips.ts";
+import { dropJob, refuseBlocked, rememberUpload } from "../../../server/clips.ts";
 import { countUse, hash, jsonBody, newToken, Problem, reply, route, tokenHash } from "../../../server/http.ts";
 import { linesOf, mustBeTrue, seriesOf } from "../../../server/input.ts";
 import { mostDays } from "../../../server/files.ts";
@@ -53,6 +53,7 @@ export const POST = route(async (request) => {
     first: { id: randomUUID(), at, meetingIds: meetings.map((m) => m.id), type: "request", by: "worker", text: words, signed: !!reading || body.sample === true },
   };
   if (clip) await store().putVideo(requestFolder(id), clip, lastDayOf(saved));
+  if (reading) await rememberUpload(saved, reading);
   await store().createRequest(saved);
   if (reading) await dropJob(reading); // the raw reading and the unshared clip go now
   return reply({ worker, manager }, 201);

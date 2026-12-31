@@ -36,6 +36,9 @@ export function statusOf(meetingId: string, events: RecordEvent[]): MeetingStatu
   return booked ? "booked" : stopped ? "stopped" : status;
 }
 
+// Once the worker stops asking about a meeting it stays closed, also when an interpreter is booked for it later.
+export const hasStopped = (meetingId: string, events: RecordEvent[]) => events.some((e) => e.type === "stopped" && e.meetingIds.includes(meetingId));
+
 // The meeting date is over and nobody was booked. It still counts as without one.
 export const wentAheadWithout = (meeting: Meeting, events: RecordEvent[], today: string) =>
   meeting.date < today && statusOf(meeting.id, events) !== "booked";

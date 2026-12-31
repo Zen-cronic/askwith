@@ -13,11 +13,15 @@ export class SignSpeakError extends Error {
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
+// Runs right before every attempt that sends someone's words or video, and throws when they were deleted.
+export type Check = () => Promise<void>;
+
 // One retry when Sign-Speak is busy or had a fault. Creating calls carry a key, so a retry can't run or bill twice.
-async function call(step: string, path: string, init: RequestInit = {}, seconds = 12): Promise<Response> {
+async function call(step: string, path: string, init: RequestInit = {}, { seconds = 12, check }: { seconds?: number; check?: Check } = {}): Promise<Response> {
   const key = process.env.SIGN_SPEAK_API_KEY;
   if (!key) throw new SignSpeakError(step, 401);
   for (let attempt = 0; ; attempt++) {
+    await check?.();
     let response: Response | undefined;
     try {
       response = await fetch(base + path, {
@@ -47,11 +51,11 @@ const post = (body: object, key: string): RequestInit => ({
 
 const pathId = (id: string) => encodeURIComponent(id);
 
-export async function upload(video: Clip): Promise<string> {
+export async function upload(video: Clip, check: Check): Promise<string> {
   const form = new FormData();
   form.append("purpose", "input"); // must come before the file
   form.append("file", new Blob([new Uint8Array(video.bytes)], { type: video.type }), video.type === "video/webm" ? "clip.webm" : "clip.mp4");
-  const file = await (await call("upload", "/files", { method: "POST", body: form }, 20)).json();
+  const file = await (await call("upload", "/files", { method: "POST", body: form }, { seconds: 20, check })).json();
   return file.id;
 }
 
@@ -61,8 +65,8 @@ export async function fileState(id: string): Promise<{ state: "processing" | "re
 }
 
 // No hint is sent, so the reading stays independent of the dates and times that were typed.
-export async function startReading(fileId: string, key: string): Promise<string> {
-  const job = await (await call("reading", "/sign/translations", post({ model: "iris.5.gaze", input: { file_id: fileId }, response_format: "json" }, key))).json();
+export async function startReading(fileId: string, key: string, check: Check): Promise<string> {
+  const job = await (await call("reading", "/sign/translations", post({ model: "iris.5.gaze", input: { file_id: fileId }, response_format: "json" }, key), { check })).json();
   return job.id;
 }
 
@@ -79,8 +83,8 @@ export async function readingState(id: string): Promise<Progress<{ text: string;
   return { state, text, lines: lines.length || !text ? lines : [{ start: 0, end: 60, text }] };
 }
 
-export async function startSigning(text: string, key: string): Promise<string> {
-  const job = await (await call("signing", "/sign/generations", post({ model: "slg.3.md", input: { text }, avatar: "v2-subject-2" }, key))).json();
+export async function startSigning(text: string, key: string, check: Check): Promise<string> {
+  const job = await (await call("signing", "/sign/generations", post({ model: "slg.3.md", input: { text }, avatar: "v2-subject-2" }, key), { check })).json();
   return job.id;
 }
 

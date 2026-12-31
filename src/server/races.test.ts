@@ -70,6 +70,7 @@ let calls: string[] = [];
 let uploads: Set<string>;
 let readBack: string;
 let fileStatus: string;
+let refusals: Record<string, number[]>; // answers to give first, by call
 let onCall: null | ((call: string) => Promise<void> | void) = null;
 const count = (call: string) => calls.filter((c) => c === call).length;
 
@@ -84,6 +85,7 @@ function signSpeak() {
     const call = `${init.method ?? "GET"} ${path.replace(/\/(file|job)-\d+$/, "")}`;
     calls.push(call);
     await onCall?.(call);
+    if (refusals[call]?.length) return json({}, refusals[call].shift()!);
     if (call === "POST /files") { const file = `file-${++n}`; uploads.add(file); return json({ id: file, status: "processing" }, 201); }
     if (call === "GET /files") return uploads.has(id) ? json({ id, status: fileStatus, duration_sec: 5 }) : json({}, 404);
     if (call === "DELETE /files") return uploads.delete(id) ? json({ deleted: true }) : json({}, 404);
@@ -148,6 +150,7 @@ beforeEach(() => {
   uploads = new Set();
   readBack = "Checking with HR.";
   fileStatus = "ready";
+  refusals = {};
   control.days.clear();
   vi.stubGlobal("fetch", signSpeak());
 });
@@ -367,6 +370,14 @@ describe("R9 follow-ups", () => {
     expect((await call(booking.POST, m, { meetingIds, provider: "Example Agency", humanInterpreter: true })).status).toBe(200);
     const { meetings } = (await call(worker.GET, w)).body;
     expect(meetings.find((x: { id: string }) => x.id === meetingIds[0]).status).toBe("booked");
+    // Booked now, and still closed to anything but the booking and its cancellation
+    expect((await call(reply.POST, m, { text: "Hello.", meetingIds })).status).toBe(409);
+    expect((await call(promise.POST, m, { answerBy: "2027-01-08", meetingIds })).status).toBe(409);
+    expect((await call(reply.POST, m, { text: "Hello." })).status).toBe(200);
+    const cancelled = await call(cancel.POST, m, { meetingIds, text: "They are ill." });
+    expect([cancelled.status, cancelled.body.meetings.find((x: { id: string }) => x.id === meetingIds[0]).status]).toEqual([200, "stopped"]);
+    const about = cancelled.body.events.filter((e: { meetingIds: string[] }) => e.meetingIds.includes(meetingIds[0])).map((e: { type: string }) => e.type);
+    expect(about).toEqual(["request", "stopped", "booking", "booking_cancelled"]);
   });
 
   it("a change to the plan is news for an open page", async () => {
@@ -548,6 +559,70 @@ describe("R7 nothing goes to Sign-Speak for a deleted request", () => {
   }, 15_000);
 });
 
+describe("R7 a second try after a deletion", () => {
+  // Sign-Speak is busy at first. The request is deleted before the client tries again.
+  const busy = (what: string, from: (w: string) => Promise<unknown>) => {
+    refusals[what] = [429];
+    let first = true;
+    return async (w: string) => {
+      const g = gate();
+      onCall = (c) => { if (c === what && first) { first = false; return g.hold(); } };
+      const late = from(w);
+      await g.arrived;
+      await remove(w);
+      g.open();
+      await late;
+      expect(count(what)).toBe(1);
+    };
+  };
+  const started = async () => {
+    const { worker: w, manager: m } = await make();
+    return { w, id: await say(m, "Checking with HR.") };
+  };
+  it("a signed reply isn't sent again", async () => {
+    const { w, id } = await started();
+    await busy("POST /sign/generations", () => sign(w, id))(w);
+  });
+  it("a clip isn't sent again", async () => {
+    const { w, id } = await started();
+    await sign(w, id);
+    await busy("POST /files", () => check(w, id))(w);
+    expect(uploads.size).toBe(0);
+  });
+  it("a reading isn't asked for again", async () => {
+    const { w, id } = await started();
+    await sign(w, id);
+    await busy("POST /sign/translations", () => check(w, id))(w);
+  });
+});
+
+describe("R12 the worker's own recordings", () => {
+  const refuseDeletes = () => void (refusals["DELETE /files"] = Array(50).fill(403));
+  const recorded = async () => {
+    const { reading } = await (await postClip("8.8.8.8")).json();
+    expect((await call(readings.GET, reading)).body.state).toBe("done");
+    return reading as string;
+  };
+  it("a deletion says so when the original upload couldn't be deleted, and when it could", async () => {
+    refuseDeletes();
+    const approve = async () => (await call(requests.POST, await recorded(), request)).body as { worker: string };
+    const [a, b] = [await approve(), await approve()];
+    expect(uploads.size).toBe(2);
+    expect((await remove(a.worker)).body.deletedAtSignSpeak).toBe(false);
+    refusals = {};
+    expect((await remove(b.worker)).body.deletedAtSignSpeak).toBe(true);
+    expect(uploads.size).toBe(1); // the one the first deletion said was left. It is tidied later
+  });
+  it("the same for a signed answer to an offer", async () => {
+    const { worker: w, manager: m } = await make();
+    const offer = await say(m, "We can turn on captions instead.", ["m-2027-01-05"]);
+    refuseDeletes();
+    const reading = await recorded();
+    expect((await call(decision.POST, w, { meetingIds: ["m-2027-01-05"], accept: true, text: "Fine.", reply: offer, reading })).status).toBe(200);
+    expect((await remove(w)).body.deletedAtSignSpeak).toBe(false);
+  });
+});
+
 describe("R12 every upload is remembered or deleted", () => {
   const making = async () => {
     const { worker: w, manager: m } = await make();
@@ -656,6 +731,25 @@ describe("R12 a private view is never given out after a deletion", () => {
   });
 });
 
+describe("R12 a signed decision", () => {
+  it("isn't answered with the view when the request is deleted while the reading is cleaned up", async () => {
+    const { worker: w, manager: m } = await make();
+    const offer = await say(m, "PRIVATE captions instead.", ["m-2027-01-05"]);
+    const { reading } = await (await postClip("8.8.8.8")).json();
+    await call(readings.GET, reading);
+    const g = gate();
+    control.before = (a) => (a.name === "remove" && a.path.startsWith("readings/") ? g.hold() : undefined);
+    const late = call(decision.POST, w, { meetingIds: ["m-2027-01-05"], accept: true, text: "Fine.", reply: offer, reading });
+    await g.arrived;
+    control.before = null;
+    await remove(w);
+    g.open();
+    const { status, body } = await late;
+    expect(status).toBe(404);
+    expect(JSON.stringify(body)).not.toContain("PRIVATE");
+  });
+});
+
 describe("R7 steps that finish out of order", () => {
   it("an older check can't undo a finished clip", async () => {
     const { worker: w, manager: m } = await make();
@@ -715,6 +809,20 @@ describe("R12 how long a request is kept", () => {
     const kept = [...control.days].filter(([path]) => /^(requests|links)\//.test(path));
     expect(kept.length).toBeGreaterThanOrEqual(6);
     for (const [path, days] of kept) expect([path, days]).toEqual([path, 38]); // January 4 to February 11
+  });
+
+  it("an expired request isn't served, even when its files are still there", async () => {
+    const { worker: w, manager: m } = await make();
+    vi.setSystemTime(new Date("2027-02-11T20:00:00Z"));
+    expect((await call(worker.GET, w)).status).toBe(200);
+    const kept = new Map(files()!);
+    vi.setSystemTime(new Date("2027-02-12T00:00:01Z"));
+    expect((await call(worker.GET, w)).status).toBe(404);
+    expect(requestFiles()).toEqual([]);
+    for (const [path, data] of kept) files()!.set(path, data); // a store that removes them late
+    for (const answer of [await call(worker.GET, w), await call(manager.GET, m), await call(manager.GET, m, undefined, { query: "?since=0" }), await call(reply.POST, m, { text: "Hello." })]) {
+      expect(answer.status).toBe(404);
+    }
   });
 
   it("refuses a last meeting too far ahead for that", async () => {

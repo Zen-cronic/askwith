@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { dayAt } from "../lib/dates.ts";
 import { followUpText, nextFollowUp } from "../lib/follow-up.ts";
-import { countsOf, statusOf, wentAheadWithout } from "../lib/record.ts";
+import { countsOf, hasStopped, statusOf, wentAheadWithout } from "../lib/record.ts";
 import type { Meeting, RecordEvent } from "../lib/types.ts";
 import { signedView } from "./clips.ts";
 import { gone, Problem, stillThere, switches } from "./http.ts";
@@ -116,9 +116,9 @@ export async function change(id: string, all: Loaded, decide: (all: Loaded) => E
   throw new Problem(409, "busy", "Many changes arrived at once. Please try again.");
 }
 
-// The worker stopped asking about these, so nothing but a booking is recorded for them.
+// The worker stopped asking about these, so nothing but a booking or its cancellation is recorded for them.
 export function refuseStopped({ events }: Loaded, ids: string[]) {
-  if (ids.some((id) => statusOf(id, events) === "stopped")) throw new Problem(409, "stopped", "The person who asked has stopped asking about this meeting.");
+  if (ids.some((id) => hasStopped(id, events))) throw new Problem(409, "stopped", "The person who asked has stopped asking about this meeting.");
 }
 
 export const stamp = (meetingIds: string[]) => ({ id: randomUUID(), at: new Date().toISOString(), meetingIds });
