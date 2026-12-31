@@ -18,6 +18,7 @@ import {
   formatTime,
   initialRequest,
   isOpen,
+  replyClip,
   roles,
   sample,
   sampleDay,
@@ -180,10 +181,14 @@ export function Board({ remote }: { remote?: Remote }) {
   const last = events.at(-1)!;
   const reply = events.findLast((e) => e.type === "reply");
   const offer = events.findLast((e) => e.type === "reply" && e.reading.kind === "other_offer");
+  const signed = useRef<Record<string, api.SignedReply>>({});
   function reviewOffer() {
     setReviewing(offer?.id);
     setPanel("answer");
   }
+  const offerText = offer && "text" in offer ? offer.text || "" : "";
+  const signedOffer = offer && (signed.current[offer.id] || view?.signedReplies[offer.id]);
+  const offerClip = view ? signedOffer?.state === "ready" : replyClip(offerText)?.shown;
   const waiting = meeting.status === "your_decision" && !meeting.wentAheadWithout;
   const lines = view?.request.lines || request.lines;
   const text = lines.map((l) => l.text).join(" ");
@@ -202,7 +207,6 @@ export function Board({ remote }: { remote?: Remote }) {
     events: all,
   };
   const [manager, setManager] = useState<string>();
-  const signed = useRef<Record<string, api.SignedReply>>({});
   useEffect(() => {
     if (token)
       try {
@@ -350,7 +354,7 @@ export function Board({ remote }: { remote?: Remote }) {
         {remote?.error && <p role="alert">{remote.error}</p>}
         <div className={"workspace" + (remote ? " private" : "") + (held ? " with-hold" : "")}>
           <section className="request" aria-label={person}>
-            {!view && <h2 className="view desktop-only">The {person}’s view</h2>}
+            {!view && <h2 className="view">The {person}’s view</h2>}
             {source && !view && shared && typeof source === "string" ? (
               <video
                 className="poster"
@@ -556,7 +560,20 @@ export function Board({ remote }: { remote?: Remote }) {
           )}
           {panel === "answer" && waiting && reviewing === offer?.id && (
             <div className="stack">
-              <p>{offer && "text" in offer && offer.text}</p>
+              <p>{offerText}</p>
+              {offer && offerClip && (
+                <Signed
+                  key={offer.id}
+                  token={token}
+                  id={offer.id}
+                  text={offerText}
+                  initial={signedOffer}
+                  watch="Watch in ASL"
+                  remember={(job) => {
+                    signed.current[offer.id] = job;
+                  }}
+                />
+              )}
               {writing === undefined ? (
                 <>
                   <h3>

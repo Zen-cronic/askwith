@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as api from "./api";
 import { Player } from "./media";
+import { factsIn } from "@/lib/facts";
 import { heldBooking, replyClip } from "./series";
 
 export function Held({ asked, back }: { asked: string; back: string }) {
@@ -8,9 +9,9 @@ export function Held({ asked, back }: { asked: string; back: string }) {
     <section className="held">
       <strong>The read-back didn't match, so we're showing the text only.</strong>
       <dl>
-        <dt>Asked for</dt>
+        <dt>The reply</dt>
         <dd>{asked}</dd>
-        <dt>Read-back</dt>
+        <dt>What came back</dt>
         <dd className="rejected">{back}</dd>
       </dl>
     </section>
@@ -27,12 +28,14 @@ export function Signed({
   text,
   initial,
   remember,
+  watch = "Watch reply in ASL",
 }: {
   token?: string;
   id: string;
   text: string;
   initial?: api.SignedReply;
   remember: (job: api.SignedReply) => void;
+  watch?: string;
 }) {
   const clip = token ? undefined : replyClip(text);
   const [job, update] = useState(initial);
@@ -136,13 +139,14 @@ export function Signed({
         (ready || enabled) && (
           <>
             <button onClick={request} disabled={pending}>
-              {pending ? "Please wait…" : ready ? "Watch reply in ASL" : "Ask for a signed reply"}
+              {pending ? "Please wait…" : ready ? watch : "Ask for a signed reply"}
             </button>
             {token && ready && <small>Computer-made signing. It may be wrong.</small>}
             {token && !ready && <small>This sends the reply to Sign-Speak.</small>}
           </>
         )
       )}
+      {ready && !factsIn(text).length && <small>No dates or numbers to check in these words.</small>}
     </div>
   );
 }
