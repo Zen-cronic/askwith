@@ -38,6 +38,8 @@ export function proposeDays(text: string, today: string): Proposal | null {
   if (!picked.length || named.length !== 1) return null;
   // "It may move" could be the month, so it doesn't go with a different one.
   if ([3, 5].some((m) => m !== named[0] && new RegExp(`\\b${months[m - 1]}\\b`, "i").test(text))) return null;
+  // In small letters, "may" and "march" are probably verbs.
+  if ([3, 5].includes(named[0]) && !/\b(?:M(?:ay|AY)|M(?:arch|ARCH)|[Mm]ar|MAR)\b/.test(text)) return null;
 
   const [thisYear, thisMonth] = today.split("-").map(Number);
   const year = named[0] < thisMonth ? thisYear + 1 : thisYear;
