@@ -226,3 +226,88 @@ describe("S9 no times", () => {
     expect(proposeDays("We meet at 2:30 p.m. every Tuesday and Thursday in January.", today)).toEqual(january);
   });
 });
+
+describe("S10 only these weekdays, all month", () => {
+  it.each([
+    ["Monday to Friday", "Monday to Friday in January."],
+    ["Monday through Thursday", "Monday through Thursday in January."],
+    ["Monday-Friday", "Monday-Friday in January."],
+    ["every other", "Every other Tuesday in January."],
+    ["every second", "Every second Tuesday in January."],
+    ["alternate", "Alternate Tuesdays in January."],
+    ["biweekly", "We meet biweekly on Tuesday in January."],
+    ["first", "The first Tuesday in January."],
+    ["second", "The second Tuesday in January."],
+    ["third", "The third Tuesday in January."],
+    ["fourth", "The fourth Tuesday in January."],
+    ["last", "The last Tuesday in January."],
+    ["once a month", "We meet once a month on Tuesday, starting in January."],
+    ["except", "Every Tuesday in January except the holiday."],
+    ["without", "Every Tuesday and Thursday in January, without the holiday week."],
+    ["skip", "Every Tuesday in January. Skip the holiday week."],
+    ["but", "Every Tuesday in January, but Thursday in the holiday week."],
+    ["none", "Every Tuesday in January, none in the holiday week."],
+    ["the 5th", "Every Tuesday in January, starting on the 5th."],
+    ["1/5", "Every Tuesday in January, starting 1/5."],
+    ["a later year", "Every Tuesday in January 2028."],
+  ])("S10: null with %s", (_what, text) => {
+    expect(proposeDays(text, today)).toBeNull();
+  });
+
+  it.each([
+    ["a range with a long dash", "Monday\u2013Friday in January."],
+    ["a range with spaces around the dash", "Monday - Friday in January."],
+    ["a range of short names", "Mon to Fri in Jan."],
+    ["a range of plural days", "Mondays to Fridays in January."],
+    ["a range and another day", "Monday to Wednesday and Friday in January."],
+    ["a range in capitals", "MONDAY THROUGH THURSDAY IN JANUARY."],
+    ["two parts of a pattern", "The first and third Tuesday in January."],
+    ["EVERY OTHER in capitals", "EVERY OTHER TUESDAY IN JANUARY."],
+    ["Except at the start", "Except for the holiday week, every Tuesday in January."],
+    ["another day of the month", "Every Tuesday in January until the 22nd."],
+    ["a date in numbers with its year", "Every Tuesday in January, starting 1/5/2027."],
+    ["a year that is over", "Every Tuesday in January 2026."],
+  ])("S10 DERIVED: null with %s", (_what, text) => {
+    expect(proposeDays(text, today)).toBeNull();
+  });
+
+  it("S10 DERIVED: inside the month, only this year's month fits", () => {
+    expect(proposeDays("Every Tuesday in January 2027.", "2027-01-13")).toMatchObject({ firstDate: "2027-01-13", lastDate: "2027-01-31" });
+    expect(proposeDays("Every Tuesday in January 2028.", "2027-01-13")).toBeNull();
+  });
+
+  it.each([
+    ["a day that doesn't exist", "2027-02-30"],
+    ["a month that doesn't exist", "2027-13-01"],
+    ["February 29 outside a leap year", "2027-02-29"],
+    ["an empty text", ""],
+    ["words", "tomorrow"],
+  ])("S10: null when today is not a real date: %s", (_what, on) => {
+    expect(proposeDays(request, on)).toBeNull();
+  });
+
+  it.each([
+    ["a range of times", "Every Tuesday and Thursday in January, from 10:00 to 11:00."],
+    ["a range of times with a dash", "Every Tuesday and Thursday in January, 10:00-11:00."],
+    ["but, inside other words", "I will contribute every Tuesday and Thursday in January. Press the button to reply."],
+  ])("S10 DERIVED: still proposes with %s", (_what, text) => {
+    expect(proposeDays(text, today)).toEqual(january);
+  });
+});
+
+describe("S11 which words are months", () => {
+  it("S11: the same month named twice is one month", () => {
+    expect(proposeDays("We start in January. I need an interpreter every Tuesday and Thursday in January.", today)).toEqual(january);
+  });
+
+  it("S11 DERIVED: a month in full and in short is one month", () => {
+    expect(proposeDays("The January meetings are every Tuesday and Thursday in Jan.", today)).toEqual(january);
+  });
+
+  it.each([
+    ["may", "We may meet every Tuesday in January."],
+    ["march", "We march every Tuesday in January."],
+  ])("S11: null with the verb %s and another month", (_word, text) => {
+    expect(proposeDays(text, today)).toBeNull();
+  });
+});
