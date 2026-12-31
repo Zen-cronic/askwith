@@ -1,0 +1,262 @@
+[
+  {
+    "clip": "dev_163",
+    "model": "iris.5.gaze",
+    "signedFrom": "They also said in a statement, \"The crew is currently working to determine the best method of safely extracting the ship\".",
+    "read": "They also said the crew is now on the highway, working to determine the best way to clear the road. If you are driving, pull over to the side of the road.",
+    "confidence": 0.72,
+    "seconds": 170,
+    "jobId": "slrtx_a21672231168423bb3d5903e6dcbcc96",
+    "meaningChanged": true
+  },
+  {
+    "clip": "dev_163",
+    "model": "iris.5.glance",
+    "signedFrom": "They also said in a statement, \"The crew is currently working to determine the best method of safely extracting the ship\".",
+    "read": "They also said the crew is now figuring out the best way to do it.",
+    "confidence": 0.94,
+    "seconds": 165,
+    "jobId": "slrtx_760499cb32c246739f70500b30056595",
+    "meaningChanged": true
+  },
+  {
+    "clip": "dev_170",
+    "model": "iris.5.gaze",
+    "signedFrom": "Perry specifically said, \"There are few places in the world better equipped to meet the challenge that is posed in this case.\"",
+    "read": "Perry says there are several places in the world that have the resources to handle this situation.",
+    "confidence": 0.97,
+    "seconds": 56,
+    "jobId": "slrtx_6b5397cb34724687b5aac5ac25e6faa7",
+    "meaningChanged": true
+  },
+  {
+    "clip": "dev_170",
+    "model": "iris.5.glance",
+    "signedFrom": "Perry specifically said, \"There are few places in the world better equipped to meet the challenge that is posed in this case.\"",
+    "read": "Perry said there are several places in the world that have the resources to handle this situation.",
+    "confidence": 0.99,
+    "seconds": 58,
+    "jobId": "slrtx_6bb0cad5ae1e4517b882f8defc2ca330",
+    "meaningChanged": true
+  },
+  {
+    "clip": "dev_172",
+    "model": "iris.5.gaze",
+    "signedFrom": "He went on to say, \"This case is serious. Rest assured that our system is working as well as it should.\"",
+    "read": "He continues to say that this case is very serious, but don't worry about it. The system has already been set up and has been running smoothly since everything worked out.",
+    "confidence": 0.95,
+    "seconds": 114,
+    "jobId": "slrtx_111ee0b472524924833783cf59cfcf08",
+    "meaningChanged": false
+  },
+  {
+    "clip": "dev_172",
+    "model": "iris.5.glance",
+    "signedFrom": "He went on to say, \"This case is serious. Rest assured that our system is working as well as it should.\"",
+    "read": "He kept saying this case was very serious, but not to worry—a system has already been set up, and it has been running ever since, so everything worked out.",
+    "confidence": 0.97,
+    "seconds": 117,
+    "jobId": "slrtx_24052122667c483f83642bd90b945927",
+    "meaningChanged": false
+  },
+  {
+    "clip": "dev_199",
+    "model": "iris.5.gaze",
+    "signedFrom": "\"Apart from the fever and a sore throat, I feel well and in good shape to carry out my work by telecommuting.",
+    "read": "Other than a fever and a sore throat, I feel fine. I have good energy and I continue to work from home.",
+    "confidence": 0.99,
+    "seconds": 137,
+    "jobId": "slrtx_6c712bf90f7b4969bd3f3de67ec0cd54",
+    "meaningChanged": false
+  },
+  {
+    "clip": "dev_199",
+    "model": "iris.5.glance",
+    "signedFrom": "\"Apart from the fever and a sore throat, I feel well and in good shape to carry out my work by telecommuting.",
+    "read": "Other than a fever and a sore throat, I feel fine and have good energy. I'm continuing to work from home.",
+    "confidence": 0.96,
+    "seconds": 137,
+    "jobId": "slrtx_0a9a67986fa64a47bc6628f0df0d45d2",
+    "meaningChanged": false
+  },
+  {
+    "clip": "dev_200",
+    "model": "iris.5.gaze",
+    "signedFrom": "I expect to return to all my duties on Monday,\" Arias said in a statement.",
+    "read": "Arias says he is expected to return to normal duties on Monday.",
+    "confidence": 1.0,
+    "seconds": 23,
+    "jobId": "slrtx_4b1e641bcab44f76bc73192ee7221c9b",
+    "meaningChanged": false
+  },
+  {
+    "clip": "dev_200",
+    "model": "iris.5.glance",
+    "signedFrom": "I expect to return to all my duties on Monday,\" Arias said in a statement.",
+    "read": "Arias says he is expected to return to normal duties on Monday.",
+    "confidence": 1.0,
+    "seconds": 25,
+    "jobId": "slrtx_56133f5c86324c11bce7916b68cebe72",
+    "meaningChanged": false
+  },
+  {
+    "clip": "dev_235",
+    "model": "iris.5.gaze",
+    "signedFrom": "\"We were all simply in shock,\" the mother stated.",
+    "read": "Mother told us we were all shocked.",
+    "confidence": 1.0,
+    "seconds": 51,
+    "jobId": "slrtx_0e03ab60f257465ea78ceccd0444ef1a",
+    "meaningChanged": false
+  },
+  {
+    "clip": "dev_235",
+    "model": "iris.5.glance",
+    "signedFrom": "\"We were all simply in shock,\" the mother stated.",
+    "read": "We're all shocked!",
+    "confidence": 0.9,
+    "seconds": 89,
+    "jobId": "slrtx_948ee18039ac4908912df327b1fd91a5",
+    "meaningChanged": false
+  },
+  {
+    "clip": "dev_236",
+    "model": "iris.5.gaze",
+    "signedFrom": "When asked what the father said, she answered \"He couldn't say a thing - he just stood there blinking.\"",
+    "read": "When asked what his father said, he answered, \"Dad can't say anything. He just stood there, blinking.\"",
+    "confidence": 0.99,
+    "seconds": 102,
+    "jobId": "slrtx_a0fc98348a2043c6a8c1194dfee1ed31",
+    "meaningChanged": true
+  },
+  {
+    "clip": "dev_236",
+    "model": "iris.5.glance",
+    "signedFrom": "When asked what the father said, she answered \"He couldn't say a thing - he just stood there blinking.\"",
+    "read": "When he asks what his dad says, he answers that his father can't say anything. He just stands there.",
+    "confidence": 0.99,
+    "seconds": 130,
+    "jobId": "slrtx_5d514742c0b44a9b87d2e336b223e1b3",
+    "meaningChanged": true
+  },
+  {
+    "clip": "dev_246",
+    "model": "iris.5.gaze",
+    "signedFrom": "I am happy that there are people willing to support me.",
+    "read": "I feel happy that some people are willing to support me.",
+    "confidence": 0.98,
+    "seconds": 33,
+    "jobId": "slrtx_1de4eda62681437d95cbbfcc75dcc735",
+    "meaningChanged": false
+  },
+  {
+    "clip": "dev_246",
+    "model": "iris.5.glance",
+    "signedFrom": "I am happy that there are people willing to support me.",
+    "read": "I feel happy that some people are willing to support me.",
+    "confidence": 0.98,
+    "seconds": 71,
+    "jobId": "slrtx_319df9a38b37457b85127410c440aeaf",
+    "meaningChanged": false
+  },
+  {
+    "clip": "dev_257",
+    "model": "iris.5.gaze",
+    "signedFrom": "She said, \"There is no intelligence to suggest that an attack is expected imminently.",
+    "read": "Her statement said there is information related to this matter that will be coming soon. But there is no indication of when it will be released or when anyone will return; nothing is certain.",
+    "confidence": 0.81,
+    "seconds": 183,
+    "jobId": "slrtx_946d09e9bbb0426aa5f4d2b77d9c2998",
+    "meaningChanged": true
+  },
+  {
+    "clip": "dev_346",
+    "model": "iris.5.glance",
+    "signedFrom": "\"Luckily nothing happened to me, but I saw a macabre scene, as people tried to break windows in order to get out.",
+    "read": "Fortunately, nothing happened, but we saw that he was very scared of the people in the voice when he broke the window.",
+    "confidence": 0.99,
+    "seconds": 198,
+    "jobId": "slrtx_41875115ea9945f0823ef5135797555d",
+    "meaningChanged": true
+  },
+  {
+    "clip": "devtest_145",
+    "model": "iris.5.gaze",
+    "signedFrom": "\"This is not going to be goodbye. This is the closing of one chapter and the opening of a new one.\"",
+    "read": "It's not goodbye. It's just one chapter of the book closing, and a new chapter opening.",
+    "confidence": 0.85,
+    "seconds": 30,
+    "jobId": "slrtx_8aaccc34c97442788df21154067e0df7",
+    "meaningChanged": false
+  },
+  {
+    "clip": "devtest_145",
+    "model": "iris.5.glance",
+    "signedFrom": "\"This is not going to be goodbye. This is the closing of one chapter and the opening of a new one.\"",
+    "read": "\"Not goodbye.\" The book opened to one chapter, turning up a new one.",
+    "confidence": 0.99,
+    "seconds": 79,
+    "jobId": "slrtx_a01028a623da45ae878c43e26aba08d6",
+    "meaningChanged": true
+  },
+  {
+    "clip": "devtest_244",
+    "model": "iris.5.gaze",
+    "signedFrom": "\"I was moved every time we did a rehearsal on this, from the bottom of my heart.\"",
+    "read": "Every time we train together, it's heartwarming.",
+    "confidence": 0.96,
+    "seconds": 114,
+    "jobId": "slrtx_ff351919ae7c4a01a9837589f777e487",
+    "meaningChanged": false
+  },
+  {
+    "clip": "devtest_244",
+    "model": "iris.5.glance",
+    "signedFrom": "\"I was moved every time we did a rehearsal on this, from the bottom of my heart.\"",
+    "read": "Every time we practice together, it's heartwarming.",
+    "confidence": 0.95,
+    "seconds": 74,
+    "jobId": "slrtx_2cac3a9284a04d44853d86381388f691",
+    "meaningChanged": false
+  },
+  {
+    "clip": "devtest_264",
+    "model": "iris.5.gaze",
+    "signedFrom": "All I say to people is you treat us the way we treat you.",
+    "read": "All I'm saying is that people should treat us the same way we treat you.",
+    "confidence": 0.97,
+    "seconds": 48,
+    "jobId": "slrtx_cbb35116b6d94fc6851d534717e86de2",
+    "meaningChanged": false
+  },
+  {
+    "clip": "devtest_264",
+    "model": "iris.5.glance",
+    "signedFrom": "All I say to people is you treat us the way we treat you.",
+    "read": "All I ask is that people treat us the same way we treat you.",
+    "confidence": 0.99,
+    "seconds": 84,
+    "jobId": "slrtx_6907f72246664b508b086510c6a2a90e",
+    "meaningChanged": false
+  },
+  {
+    "clip": "devtest_99",
+    "model": "iris.5.gaze",
+    "signedFrom": "In an interview, he said the new variant was \"very highly troubling and alarming because of the very high fatality rate.\"",
+    "read": "During the interview, he said a new variant is very concerning, causing a lot of concern and anxiety because of its high rate.",
+    "confidence": 0.71,
+    "seconds": 152,
+    "jobId": "slrtx_d84b589100be4efaa512350bae7979b7",
+    "meaningChanged": true
+  },
+  {
+    "clip": "devtest_99",
+    "model": "iris.5.glance",
+    "signedFrom": "In an interview, he said the new variant was \"very highly troubling and alarming because of the very high fatality rate.\"",
+    "read": "During an interview, he talked about a new variant, saying, \"It is concerning and nerve-racking because the fatality rate is very high.\"",
+    "confidence": 0.97,
+    "seconds": 157,
+    "jobId": "slrtx_82bb9b500e5b4a7984c474ce92cc5779",
+    "meaningChanged": false
+  }
+]
