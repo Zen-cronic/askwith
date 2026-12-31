@@ -311,3 +311,49 @@ describe("S11 which words are months", () => {
     expect(proposeDays(text, today)).toBeNull();
   });
 });
+
+describe("S10 the same ideas in other words", () => {
+  it.each([
+    ["between Monday and Friday", "Between Monday and Friday in January."],
+    ["Monday until Friday", "Monday until Friday in January."],
+    ["excluding", "Every Tuesday in January, excluding the holiday week."],
+    ["apart from", "Every Tuesday in January, apart from the holiday week."],
+    ["skipping", "Every Tuesday in January, skipping the holiday week."],
+    ["fifth", "The fifth Tuesday in January."],
+    ["twice a month", "We meet twice a month on Tuesday, starting in January."],
+    ["every two weeks", "Every two weeks on Tuesday, starting in January."],
+    ["the second floor", "We meet on the second floor every Tuesday in January."],
+  ])("S10: null with %s", (_what, text) => {
+    expect(proposeDays(text, today)).toBeNull();
+  });
+
+  it.each([
+    ["short names after between", "Between Mon and Fri in Jan."],
+    ["until, with plural days", "Mondays until Fridays in January."],
+    ["capitals", "EVERY TWO WEEKS ON TUESDAY, STARTING IN JANUARY."],
+  ])("S10 DERIVED: null with %s", (_what, text) => {
+    expect(proposeDays(text, today)).toBeNull();
+  });
+});
+
+describe("S10 may and march in small letters", () => {
+  it.each([
+    ["the verb may", "We may meet every Tuesday."],
+    ["the verb march", "We march every Tuesday."],
+    ["may as a month", "every tuesday in may"],
+    ["march as a month", "every tuesday in march"],
+  ])("S10: null when the only month is %s", (_what, text) => {
+    expect(proposeDays(text, today)).toBeNull();
+  });
+
+  it.each([
+    ["Every Tuesday in May.", "2027-05-01", "2027-05-31", "Tuesdays in May"],
+    ["Every Tuesday in March.", "2027-03-01", "2027-03-31", "Tuesdays in March"],
+  ])("S10: a capital makes it a month: %j", (text, firstDate, lastDate, label) => {
+    expect(proposeDays(text, today)).toEqual({ weekdays: [2], firstDate, lastDate, label });
+  });
+
+  it("S10 DERIVED: a small may beside a capital May is not the only month", () => {
+    expect(proposeDays("We may meet every Tuesday in May.", today)).toMatchObject({ weekdays: [2], label: "Tuesdays in May" });
+  });
+});
