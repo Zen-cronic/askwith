@@ -1,7 +1,8 @@
-import { advance, dropJob, mostBytes, readingView, startReading, tidy, tooBig, videoType } from "@/server/clips";
+import { advance, dropJob, mostBytes, mostSeconds, readingView, startReading, tidy, tooBig, tooLong, videoType } from "@/server/clips";
 import { countUse, formBody, hash, newToken, Problem, reply, route, switches, tokenHash } from "@/server/http";
 import { mustBeTrue } from "@/server/input";
 import { readingFolder, store } from "@/server/store";
+import { withLength } from "@/server/webm";
 
 export const maxDuration = 50;
 
@@ -20,9 +21,15 @@ export const POST = route(async (request) => {
   const clip = form.get("clip");
   if (!(clip instanceof File) || !clip.size) throw new Problem(400, "no_clip", "The clip is missing.");
   if (clip.size > mostBytes) throw new Problem(413, "too_big", tooBig);
-  const bytes = Buffer.from(await clip.arrayBuffer());
+  let bytes = Buffer.from(await clip.arrayBuffer());
   const type = videoType(bytes);
   if (!type) throw new Problem(415, "wrong_type", "Use an MP4 or WebM video.");
+  if (type === "video/webm") {
+    const measured = withLength(bytes);
+    if (measured.seconds === null) throw new Problem(415, "wrong_type", "This recording could not be opened. Try again, or type instead.");
+    if (measured.seconds > mostSeconds + 1) throw new Problem(413, "too_long", tooLong);
+    bytes = Buffer.from(measured.bytes);
+  }
   await countUse(request, "reading");
   await tidy();
   const reading = newToken();

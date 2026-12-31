@@ -9,6 +9,7 @@ export const mostBytes = 4 * 1024 * 1024;
 export const mostSeconds = 60;
 export const mostSigned = 240;
 export const tooBig = "The clip is larger than 4 MB. Record a shorter one, or a smaller picture.";
+export const tooLong = `The clip is longer than ${mostSeconds} seconds. Record a shorter one.`;
 const hour = 60 * 60 * 1000;
 
 // Looks at the first bytes, not at the name or the type the browser claims.
@@ -60,7 +61,7 @@ async function readWhenReady(job: Job): Promise<Job> {
   const file = await signSpeak.fileState(job.fileId!);
   if (file.state === "rejected") return fail(job, "Sign-Speak could not open this clip. Try again, or type instead.");
   if (file.state === "processing") return job;
-  if (file.seconds && file.seconds > mostSeconds + 1) return fail(job, `The clip is longer than ${mostSeconds} seconds. Record a shorter one.`);
+  if (file.seconds && file.seconds > mostSeconds + 1) return fail(job, tooLong);
   return { ...job, state: "reading", jobId: await signSpeak.startReading(job.fileId!, job.key) };
 }
 
