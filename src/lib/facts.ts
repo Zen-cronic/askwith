@@ -2,7 +2,7 @@ import { isDay, months, weekdays } from "./dates.ts";
 import { listMeetings } from "./series.ts";
 import type { Series } from "./types.ts";
 
-type Fact =
+export type Fact =
   | { type: "date"; key: string; label: string; month: number; day: number; year?: number }
   | { type: "month"; key: string; label: string; month: number }
   | { type: "weekday"; key: string; label: string; weekday: number }
@@ -111,7 +111,7 @@ function scan(text: string): { facts: Found[]; rest: string } {
 
   return { facts: found.sort((a, b) => a.at - b.at), rest: t };
 }
-const factsIn = (text: string) => scan(text).facts;
+export const factsIn = (text: string): Fact[] => scan(text).facts;
 
 // "Tuesday and Thursday", "Tuesday, January 5 at 9": nothing but joining words between them, so they are said together.
 const together = /^\s*,?\s*(?:(?:and|or|at|on|in|the|for|from|to|through|until)\s+)*$/;
@@ -191,7 +191,7 @@ export function factsMatch(source: string, readBack: string): { ok: boolean; mis
   return { ok: false, missing, added };
 }
 
-const list = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
+export const list = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
 const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
 
 // Questions to ask when the signing names a day, date or time that differs from what was typed.
