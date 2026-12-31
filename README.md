@@ -82,7 +82,7 @@ Sorting the reply, choosing the next question, the board, the follow-up plan and
 
 The API key stays on the server. The app never shows IRIS 5's confidence score or uses it to skip the worker's check. Sign-Speak's docs say it isn't a calibrated probability. No dates are sent to Sign-Speak as a hint.
 
-The clips in the demo were made and read ahead of time, and their job ids are in `src/data/sample-clips.json`. Under "New request", a visitor's own clip gets a new IRIS 5 reading, limited to 8 a day for each visitor and 20 a day for the whole site. After that, the sample and typing still work.
+The clips in the demo were made and read ahead of time, and their job ids are in `src/data/sample-clips.json`. Under "New request", a visitor's own clip gets a new IRIS 5 reading, limited to 8 a day for each visitor and 100 a day for the whole site. After that, the sample and typing still work.
 
 ## Run it
 
