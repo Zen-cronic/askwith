@@ -60,6 +60,7 @@ export function History({
         <button onClick={save}>Download record</button>
         <button onClick={() => window.print()}>Print</button>
       </div>
+      {token && <small>Download it before the request is deleted, 14 days after the last meeting.</small>}
       {error && <p role="alert">{error}</p>}
       <ol className="log">
         {events.map((event) => (
@@ -121,8 +122,8 @@ export function FollowUp({
   }
   return (
     <div className="stack">
+      <p>You send each follow-up. Still Asking tells you when and writes it from the record.</p>
       <h3>{scheduled && !editing ? "All open meetings" : dayLabel(meeting.date)}</h3>
-      <p>Still Asking prepares the message. You send it yourself. Email isn’t sent automatically.</p>
       {link && (
         <div>
           <p>
