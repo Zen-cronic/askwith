@@ -3,7 +3,7 @@ import { Footer } from "@/components/footer";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Still Asking",
+  title: "Askwith",
   referrer: "no-referrer",
   robots: { index: false, follow: false },
   description: "Sign once. Your request stays open until an interpreter is booked.",

@@ -49,7 +49,7 @@ export function Footer() {
             Privacy
           </a>
         </nav>
-        <small>© 2026 Still Asking</small>
+        <small>© 2026 Askwith</small>
       </footer>
     );
   }
@@ -60,7 +60,7 @@ export function Footer() {
         <div className="foot-about">
           <a className="foot-brand" href="/">
             <Mark />
-            Still Asking
+            Askwith
           </a>
           <p>Sign once. Your request stays open until an interpreter is booked.</p>
         </div>
@@ -79,7 +79,7 @@ export function Footer() {
           ))}
         </nav>
         <div className="foot-end">
-          <small>© 2026 Still Asking</small>
+          <small>© 2026 Askwith</small>
           <small>Built with Sign-Speak IRIS 5</small>
         </div>
       </div>

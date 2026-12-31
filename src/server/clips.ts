@@ -245,7 +245,7 @@ export function signedView(job: Job) {
   return { state: job.state === "starting" || job.state === "making" ? "making" : "checking" };
 }
 
-export const blockedMessage = "Still Asking is not for medical, legal, police or emergency settings. Please contact a person there and ask for an interpreter.";
+export const blockedMessage = "Askwith is not for medical, legal, police or emergency settings. Please contact a person there and ask for an interpreter.";
 export function refuseBlocked(...texts: string[]) {
   if (isBlockedSetting(texts.join(". "))) throw new Problem(422, "blocked_setting", blockedMessage);
 }

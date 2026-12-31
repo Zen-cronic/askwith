@@ -46,7 +46,7 @@ const changed =
   "After the first run, code reviews asked for three changes: saying that captions or notes are unavailable is no longer an offer, one \"unavailable\" covers every option in the same list, and \"I'll tell you by\" a date means they are checking. Nobody looked at which of these 40 replies were misread before making them.";
 
 const table = [
-  `| ${rows.length} manager replies | Still Asking, first run | Still Asking, now | Keyword rule |`,
+  `| ${rows.length} manager replies | Askwith, first run | Askwith, now | Keyword rule |`,
   "|---|---|---|---|",
   `| Right kind of follow-up question | ${first.rightFollowUp} | ${score.rules.rightFollowUp} | ${score.keywords.rightFollowUp} |`,
   `| Read as "booked" when it wasn't | ${first.readAsBookedByMistake} | ${score.rules.readAsBookedByMistake} | ${score.keywords.readAsBookedByMistake} |`,

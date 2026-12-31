@@ -172,7 +172,7 @@ describe("R6 asking back", () => {
   });
 
   it.each(kinds)("R13: never offers software as the interpreter (%s)", (kind) => {
-    expect(nextQuestion(full[kind], m1)).not.toMatch(/\b(app|software|avatar|AI|computer|automatic|Still Asking|Sign-Speak|IRIS)\b/i);
+    expect(nextQuestion(full[kind], m1)).not.toMatch(/\b(app|software|avatar|AI|computer|automatic|Askwith|Still Asking|Sign-Speak|IRIS)\b/i);
   });
 
   it("R6 DERIVED: does not ask for something the reply already gave", () => {

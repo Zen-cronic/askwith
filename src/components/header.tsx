@@ -3,7 +3,7 @@ export function Brand({ home }: { home?: boolean }) {
   const name = (
     <>
       <Mark />
-      Still Asking
+      Askwith
     </>
   );
   return home ? (

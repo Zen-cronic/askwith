@@ -8,7 +8,7 @@ vi.mock("@vercel/blob", async (original) => ({ ...(await original<object>()), ..
 const { BlobPreconditionFailedError } = await import("@vercel/blob");
 const { blobFiles, diskFiles, memoryFiles } = await import("./files.ts");
 
-const folder = await mkdtemp(join(tmpdir(), "still-asking-"));
+const folder = await mkdtemp(join(tmpdir(), "askwith-"));
 afterAll(() => rm(folder, { recursive: true, force: true }));
 
 describe.each([["memory", memoryFiles()], ["disk", diskFiles(folder)]])("replacing a file only if it is unchanged, in %s", (_name, files) => {

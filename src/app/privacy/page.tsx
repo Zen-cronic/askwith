@@ -3,7 +3,7 @@ import { Brand } from "@/components/look-art";
 import "../landing.css";
 import "../results/results.css";
 
-export const metadata: Metadata = { title: "Privacy | Still Asking" };
+export const metadata: Metadata = { title: "Privacy | Askwith" };
 
 export default function Privacy() {
   return (

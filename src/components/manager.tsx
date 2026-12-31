@@ -301,7 +301,7 @@ export function Manager({ view, token, selected, select, send, decide }: Props) 
                 <>
                   <p className="outgoing">{answer.text}</p>
                   <div>
-                    <small>Still Asking asks</small>
+                    <small>Askwith asks</small>
                     <h3>{latest.text}</h3>
                   </div>
                   {reading.kind === "checking" && (

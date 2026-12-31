@@ -35,7 +35,7 @@ export function Day({ mood = "asking", pose = 0, className = "" }: { mood?: Mood
 }
 
 export function Brand() {
-  return <div className="land-brand"><Mark />Still Asking</div>;
+  return <div className="land-brand"><Mark />Askwith</div>;
 }
 
 // People keep natural colours. Pink and green belong to the days and the page.

@@ -3,7 +3,7 @@ import { Brand } from "@/components/look-art";
 import "../landing.css";
 import "./results.css";
 
-export const metadata: Metadata = { title: "What we tested | Still Asking" };
+export const metadata: Metadata = { title: "What we tested | Askwith" };
 
 const replies = [
   ["Asked the right kind of follow-up question", "31 of 40", "13 of 40"],
@@ -25,7 +25,7 @@ export default function Results() {
       <main>
         <h1>What we tested</h1>
         <p className="results-lead">
-          A signed request can be misread, and so can a manager’s reply. We checked what Still Asking does when that happens.
+          A signed request can be misread, and so can a manager’s reply. We checked what Askwith does when that happens.
         </p>
         <section>
           <h2>Words alone never book a meeting</h2>
@@ -34,7 +34,7 @@ export default function Results() {
             <thead>
               <tr>
                 <th scope="col">40 manager replies</th>
-                <th scope="col">Still Asking</th>
+                <th scope="col">Askwith</th>
                 <th scope="col">A keyword rule</th>
               </tr>
             </thead>

@@ -7,7 +7,7 @@ import "@/app/landing.css";
 const captions = [
   "You sign one request for every meeting.",
   'The manager says "We\'ll see what we can do."',
-  'Still Asking asks back: "Is an interpreter booked for Tuesday?"',
+  'Askwith asks back: "Is an interpreter booked for Tuesday?"',
   "Booked. The other seven stay open.",
 ];
 const facts = [

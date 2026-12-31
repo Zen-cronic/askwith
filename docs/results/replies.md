@@ -2,7 +2,7 @@
 
 We wrote and labelled these replies ourselves, before the rules were run on them. Run it again with `pnpm eval`.
 
-| 40 manager replies | Still Asking, first run | Still Asking, now | Keyword rule |
+| 40 manager replies | Askwith, first run | Askwith, now | Keyword rule |
 |---|---|---|---|
 | Right kind of follow-up question | 31 | 31 | 13 |
 | Read as "booked" when it wasn't | 0 | 0 | 2 |

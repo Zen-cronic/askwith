@@ -426,7 +426,7 @@ export function Board({ remote, guided }: { remote?: Remote; guided?: boolean })
                 <small>The {recipient}’s link is available in the tab where you created the request.</small>
               )}
               <CopyLink label="my private link" value={location.origin + "/w#" + token} />
-              <small>Still Asking doesn’t send email.</small>
+              <small>Askwith doesn’t send email.</small>
               <small>
                 We delete this request 14 days after the last meeting, or when you choose Delete everything.
               </small>

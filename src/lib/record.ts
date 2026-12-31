@@ -67,7 +67,7 @@ export function countsOf(meetings: Meeting[], events: RecordEvent[]): Counts {
   };
 }
 
-const writers = { worker: "Worker", manager: "Manager", app: "Still Asking (app)" };
+const writers = { worker: "Worker", manager: "Manager", app: "Askwith (app)" };
 const names: Record<RecordEvent["type"], string> = {
   request: "Request",
   reply: "Reply",

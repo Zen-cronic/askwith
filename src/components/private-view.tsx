@@ -89,7 +89,7 @@ export function useSharedVideo(
 export function Opening({ error }: { error: string }) {
   return (
     <main className="preview opening">
-      <h1 className="brand"><Mark/>Still Asking</h1>
+      <h1 className="brand"><Mark/>Askwith</h1>
       <p role="status">{error || "Opening the request…"}</p>
     </main>
   );

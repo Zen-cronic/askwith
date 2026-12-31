@@ -160,7 +160,7 @@ export function Guide({
       <>
         {message(recipient, reply)}
         <div className="guide-question">
-          <strong>Still Asking asks the {recipient}</strong>
+          <strong>Askwith asks the {recipient}</strong>
           <p>{question}</p>
         </div>
       </>,

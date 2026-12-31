@@ -94,7 +94,7 @@ export class ApiError extends Error {
 export function messageOf(error: unknown) {
   return error instanceof ApiError
     ? error.message
-    : "Couldn’t reach Still Asking. Check your connection and try again.";
+    : "Couldn’t reach Askwith. Check your connection and try again.";
 }
 
 async function call<T>(

@@ -17,7 +17,7 @@ const actions = {
 };
 function heading(event: RecordEvent, meetings: Meeting[], setting: Setting) {
   const { person, recipient } = roles[setting];
-  const authors = { worker: "The " + person, manager: "The " + recipient, app: "Still Asking" };
+  const authors = { worker: "The " + person, manager: "The " + recipient, app: "Askwith" };
   const dates = meetings.filter((m) => event.meetingIds.includes(m.id)).map((m) => dayLabel(m.date, true));
   if (event.type === "request")
     return (
@@ -47,7 +47,7 @@ export function History({
         : new Blob([recordAsCsv(meetings, events, timeZone)], { type: "text/csv;charset=utf-8" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(body);
-      link.download = "still-asking.csv";
+      link.download = "askwith.csv";
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     } catch (err) {
@@ -122,7 +122,7 @@ export function FollowUp({
   }
   return (
     <div className="stack">
-      <p>You send each follow-up. Still Asking tells you when and writes it from the record.</p>
+      <p>You send each follow-up. Askwith tells you when and writes it from the record.</p>
       <h3>{scheduled && !editing ? "All open meetings" : dayLabel(meeting.date)}</h3>
       {link && (
         <div>

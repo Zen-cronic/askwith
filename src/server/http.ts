@@ -23,7 +23,7 @@ function sameOrigin(request: Request) {
   } catch {
     // Not a web address. Refused below.
   }
-  throw new Problem(403, "other_site", "This request did not come from Still Asking.");
+  throw new Problem(403, "other_site", "This request did not come from Askwith.");
 }
 
 // Wraps every route: checks the origin on writes and turns problems into plain messages. Logs never hold anyone's words.
