@@ -28,7 +28,7 @@ const positive = [
 const neverBooked = (events: RecordEvent[], label: string) => {
   for (const m of all) expect(statusOf(m.id, events), label).not.toBe("booked");
   expect(countsOf(all, events).booked, label).toBe(0);
-  expect(countsOf(all, events).without, label).toBeGreaterThan(0);
+  expect(countsOf(all, events).without, label).toBe(all.length);
 };
 
 // A small seeded generator, so a failure can be repeated.
@@ -89,7 +89,7 @@ describe("R5 free text never makes a meeting booked", () => {
         );
       }
       for (const m of all) expect(statusOf(m.id, events), `run ${run}: ${events.map((e) => e.type).join(", ")}`).not.toBe("booked");
-      expect(countsOf(all, events).booked, `run ${run}`).toBe(0);
+      expect(countsOf(all, events), `run ${run}`).toMatchObject({ booked: 0, without: 3 });
     }
   });
 

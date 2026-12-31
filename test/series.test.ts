@@ -135,6 +135,26 @@ describe("R13 settings the app is not for", () => {
     expect(isBlockedSetting(text)).toBe(false);
   });
 
+  it.each([
+    "Chemotherapy session",
+    "Dialysis on Mondays",
+    "Physiotherapy appointment",
+    "MRI scan",
+    "Ultrasound appointment",
+    "Prenatal check-up",
+    "Dentist appointment",
+    "dentist",
+  ])("R13: stops for an explicit medical appointment: %j", (text) => {
+    expect(isBlockedSetting(text)).toBe(true);
+  });
+
+  it.each(["Hospital staff meeting", "Weekly staff meeting for nurses at the hospital", "Team meeting for hospital kitchen staff"])(
+    "R13: a staff meeting of people who work at a hospital is a work meeting: %j",
+    (text) => {
+      expect(isBlockedSetting(text)).toBe(false);
+    },
+  );
+
   it.each(["Remote work policy review", "Courtyard garden volunteers", "Meeting with Courtney"])(
     "R13 DERIVED: a word that only looks like a blocked one is fine: %j",
     (text) => {

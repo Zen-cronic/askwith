@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countsOf, recordAsCsv, statusOf } from "../src/lib/record.ts";
+import { countsOf, recordAsCsv, statusOf, wentAheadWithout } from "../src/lib/record.ts";
 import type { RecordEvent } from "../src/lib/types.ts";
 import { all, ev, legalClaim, m1, m2, m3, reading, statuses } from "./helpers.ts";
 
@@ -122,9 +122,10 @@ describe("R11 numbers on the board", () => {
     expect(countsOf(all, [ev.request(), vague(), ev.booking("2027-01-05", ["m1"])])).toMatchObject({ booked: 1, without: 2 });
   });
 
-  it("R11: a meeting agreed to something else is in neither count", () => {
+  it("R11: a meeting agreed to something else is still without an interpreter", () => {
     const events = [ev.request(), offer(), ev.decision(true, "2027-01-05", ["m1"]), ev.booking("2027-01-05", ["m2"])];
-    expect(countsOf(all, events)).toMatchObject({ booked: 1, without: 1 });
+    expect(countsOf(all, events)).toMatchObject({ booked: 1, without: 2 });
+    expect(statusOf("m1", events)).toBe("agreed_other");
   });
 
   it("R11: asked, refused, undecided and stopped meetings are all still without", () => {
@@ -153,6 +154,30 @@ describe("R11 numbers on the board", () => {
 
   it("R11 DERIVED: booking the same meeting twice counts it once", () => {
     expect(countsOf(all, [ev.request(), ev.booking("2027-01-05", ["m1"]), ev.booking("2027-01-06", ["m1"])])).toMatchObject({ booked: 1, without: 2 });
+  });
+});
+
+describe("R11 meetings that went ahead with no interpreter booked", () => {
+  // m1 is on 2027-01-19.
+  const after = "2027-01-20";
+
+  it.each<[string, () => RecordEvent[]]>([
+    ["was never answered", () => [ev.request()]],
+    ["got a vague reply", () => [ev.request(), vague()]],
+    ["was agreed to something else", () => [ev.request(), offer(), ev.decision(true)]],
+    ["lost its booking", () => [ev.request(), ev.booking(), ev.cancelled()]],
+    ["was only booked for another date", () => [ev.request(), ev.booking("2027-01-05", ["m2"])]],
+    ["was stopped by the worker", () => [ev.request(), vague(), ev.stopped()]],
+  ])("R11: a past meeting that %s went ahead without one", (_what, events) => {
+    expect(wentAheadWithout(m1, events(), after)).toBe(true);
+  });
+
+  it("R11: a past meeting with a confirmed booking did not", () => {
+    expect(wentAheadWithout(m1, [ev.request(), vague(), ev.booking()], after)).toBe(false);
+  });
+
+  it.each(["2027-01-18", "2027-01-19"])("R11: a meeting that has not passed yet did not (today is %s)", (today) => {
+    expect(wentAheadWithout(m1, [ev.request(), offer(), ev.decision(true)], today)).toBe(false);
   });
 });
 

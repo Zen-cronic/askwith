@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { dateInReply } from "../src/lib/facts.ts";
 import { nextQuestion, readReply } from "../src/lib/reply.ts";
 import type { ReplyKind, ReplyReading } from "../src/lib/types.ts";
 import { inZone, kinds, legalClaim, m1, meeting, reading, zones } from "./helpers.ts";
@@ -64,6 +65,36 @@ describe("R6 reading a reply", () => {
   it.each(["", "   ", "\n", "👍", "?"])("R6 DERIVED: reads %j as vague instead of failing", (text) => {
     expect(readReply(text).kind).toBe("vague");
   });
+
+  it.each([
+    "Captions are unavailable.",
+    "Captions aren't available for that meeting.",
+    "We don't have captions.",
+    "There is no one who can take notes.",
+    "Nobody here knows any sign.",
+  ])("R6: saying something is not available is not an offer: %j", (text) => {
+    const r = readReply(text);
+    expect(r.kind).not.toBe("other_offer");
+    expect(r.offer).toBeFalsy();
+  });
+
+  it.each([
+    "Captions are available.",
+    "An interpreter isn't available, but we can turn on captions.",
+    "We don't have an interpreter. Someone can take notes for you.",
+  ])("R6: a real offer is still an offer, even beside a no: %j", (text) => {
+    expect(readReply(text).kind).toBe("other_offer");
+  });
+
+  it.each(["I'll tell you by January 8", "I will answer by January 8", "I'll let you know by January 8.", "You will have an answer by January 8."])(
+    "R6: a typed answer date is checking, and still has to be confirmed: %j",
+    (text) => {
+      const r = readReply(text);
+      expect(r.kind).toBe("checking");
+      expect(r.missing).toContain("answer_date");
+      expect(dateInReply(text, "2027-01-04")).toBe("2027-01-08");
+    },
+  );
 
   it("R6 DERIVED: gives the same reading whatever the letter case", () => {
     expect(readReply("THE INTERPRETER IS BOOKED.").kind).toBe("says_booked");

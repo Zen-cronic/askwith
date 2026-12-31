@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conflicts, missingFacts } from "../src/lib/facts.ts";
+import { conflicts, factsMatch, missingFacts } from "../src/lib/facts.ts";
 import { series } from "./helpers.ts";
 
 describe("R7 facts missing from the read-back", () => {
@@ -77,6 +77,45 @@ describe("R7 facts missing from the read-back", () => {
   });
 });
 
+describe("R7 what a not or a no belongs to", () => {
+  it.each([
+    ["from a date to a weekday", "Booked for Tuesday, not January 7", "Booked for January 7, not Tuesday"],
+    ["from a weekday to a date", "Not Tuesday. January 7 is fine.", "Tuesday is fine. Not January 7."],
+    ["to another weekday", "It is booked for Tuesday, not Thursday.", "It is booked for Thursday, not Tuesday."],
+    ["to another date", "It is booked for January 5, not January 12.", "It is booked for January 12, not January 5."],
+    ["to another time", "We meet at 9:00, not 10:00.", "We meet at 10:00, not 9:00."],
+    ["from a time to a date", "January 5 is fine, but not 9:00.", "9:00 is fine, but not January 5."],
+    ["to another sentence", "The interpreter is not booked for Tuesday. Thursday is booked.", "The interpreter is booked for Tuesday. Thursday is not booked."],
+    ["inside a short form", "Tuesday isn't booked. Thursday is booked.", "Tuesday is booked. Thursday isn't booked."],
+    ["as a no, to another weekday", "There is no interpreter on Tuesday, but there is one on Thursday.", "There is an interpreter on Tuesday, but there is no one on Thursday."],
+    ["as a no, to another date", "No interpreter on January 5. We have one on January 12.", "We have one on January 5. No interpreter on January 12."],
+    ["as a no, to another time", "No meeting at 9:00. We meet at 10:00.", "We meet at 9:00. No meeting at 10:00."],
+  ])("R7: holds the clip when it moves %s", (_what, source, readBack) => {
+    const result = factsMatch(source, readBack);
+    expect(result.ok).toBe(false);
+    // The page has to say why, so something must be named.
+    expect(result.missing.length + result.added.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["The interpreter is not booked.", "The interpreter isn't booked."],
+    ["The interpreter is not booked for January 5.", "The interpreter isn't booked for Jan 5th."],
+    ["Booked for Tuesday, not January 7", "It's booked for Tuesday, not on January 7th."],
+    ["It is booked for Tuesday, not Thursday.", "It has been booked for Tuesday and not for Thursday."],
+    ["We can't book Tuesday, but we can book Thursday.", "We cannot book Tuesday, but we can book Thursday."],
+    ["There is no interpreter on Tuesday.", "There's no interpreter for Tuesday."],
+    ["No meeting at 9:00. We meet at 10:00.", "No meeting at 9 a.m. We will meet at 10 a.m."],
+    ["It is not booked yet. I will answer by January 8.", "It isn't booked yet. I'll answer by Jan 8."],
+    ["No, Tuesday is not booked.", "No, Tuesday isn't booked."],
+  ])("R7: still shows the clip for a rewording: %j read as %j", (source, readBack) => {
+    expect(factsMatch(source, readBack)).toEqual({ ok: true, missing: [], added: [] });
+  });
+
+  it("R7 DERIVED: still shows the clip when the day moves to the front of the sentence", () => {
+    expect(factsMatch("The interpreter is not booked for Tuesday.", "On Tuesday, the interpreter is not booked.").ok).toBe(true);
+  });
+});
+
 // Typed: Tuesdays, 10:00 to 11:00, January 5 to January 26, 2027.
 describe("R2 the reading against the typed facts", () => {
   it.each([
@@ -116,5 +155,30 @@ describe("R2 the reading against the typed facts", () => {
 
   it("R2: accepts either day when the series has two", () => {
     expect(conflicts("We meet Tuesday and Thursday at 10:00.", series({ weekdays: [2, 4] }))).toEqual([]);
+  });
+
+  it("R2: a date in the middle of the series is one of the meetings", () => {
+    expect(conflicts("I need an interpreter on January 12.", series())).toEqual([]);
+  });
+
+  // Tuesdays only, but the typed range runs from Monday, January 4 to Friday, January 29.
+  const wide = series({ firstDate: "2027-01-04", lastDate: "2027-01-29" });
+  it.each([
+    ["first", "I need an interpreter on January 4.", /jan(uary)? 4/i],
+    ["last", "I need an interpreter on January 29.", /jan(uary)? 29/i],
+  ])("R2: asks about the %s date of the range when no meeting falls on it", (_which, text, named) => {
+    const found = conflicts(text, wide);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(named);
+  });
+
+  it("R2: asks about a weekday that the range starts on but the series does not use", () => {
+    const found = conflicts("I need an interpreter every Monday.", wide);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatch(/monday/i);
+  });
+
+  it("R2: asks about a date between two meetings", () => {
+    expect(conflicts("I need an interpreter on January 13.", series())).toHaveLength(1);
   });
 });
