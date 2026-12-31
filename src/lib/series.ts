@@ -25,13 +25,21 @@ export function listMeetings(series: Series): Meeting[] {
   return list;
 }
 
+const medicalPlace = "medical|doctors?|doctor's|physicians?|hospitals?|clinics?|clinical|dentists?|dental";
 const blocked = [
-  /\b(medical|doctors?|physicians?|hospitals?|clinics?|clinical|surgery|surgeons?|surgical|dentists?|dental|psychiatr\w*|diagnos[ie]s|urgent care|health (appointment|visit|check))\b/,
+  /\b(chemo(therapy)?|radiotherapy|radiation therapy|dialysis|physio(therapy|therapist)?|physical therapy|psychotherapy|mri|ct scan|x-?rays?|ultrasound|mammogram|colonoscopy|biopsy|blood test|prenatal|antenatal|midwife|check-?ups?|surgery|surgeons?|surgical|psychiatr\w*|oncolog\w*|cardiolog\w*|optometrist|eye exam|diagnos[ie]s|discharge|test results|urgent care|health (appointment|visit|check))\b/,
+  new RegExp(`\\b(${medicalPlace})\\b.{0,40}\\b(appointment|visit|exam|consultation)\\b|\\b(appointment|visit|exam|consultation)\\b.{0,40}\\b(${medicalPlace})\\b`),
   /\b(legal|lawyers?|attorneys?|courtrooms?|courthouse|lawsuits?|deposition|parole|probation|(immigration|custody|asylum|eviction|deportation) (hearing|interview))\b/,
   /(?<!\b(tennis|basketball|squash|badminton|volleyball|food) )\bcourt\b/,
   /\b(police|arrest(ed)?|jail|prison)\b/,
   /\b(emergency|emergencies|911|999|ambulance|paramedics?)\b/,
 ];
+const atMedicalPlace = new RegExp(`\\b(${medicalPlace})\\b`);
+const staffMeeting = /\b(staff|team|crew|employees?|department|all[- ]hands|stand-?up|shift)\b/;
 
-// Medical, legal, police and emergency settings need a person, not this tool.
-export const isBlockedSetting = (text: string) => blocked.some((words) => words.test(text.toLowerCase()));
+// Medical, legal, police and emergency settings need a person, not this tool. People who work at a hospital have
+// ordinary work meetings, so pass the name, place and words together.
+export function isBlockedSetting(text: string): boolean {
+  const words = text.replace(/[\u2018\u2019]/g, "'").toLowerCase();
+  return blocked.some((setting) => setting.test(words)) || (atMedicalPlace.test(words) && !staffMeeting.test(words));
+}

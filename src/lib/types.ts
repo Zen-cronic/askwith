@@ -31,7 +31,7 @@ export type RecordEvent =
   | (Base & { type: "booking"; by: "manager"; provider: string; humanInterpreter: true })
   | (Base & { type: "booking_cancelled"; by: "manager"; text: string })
   | (Base & { type: "promise"; by: "manager"; answerBy: string })
-  | (Base & { type: "decision"; by: "worker"; accept: boolean; text: string; signed: boolean })
+  | (Base & { type: "decision"; by: "worker"; accept: boolean; text: string; signed: boolean; replyId?: string })
   | (Base & { type: "follow_up"; by: "worker"; text: string; planned: boolean })
   | (Base & { type: "stopped"; by: "worker" });
 

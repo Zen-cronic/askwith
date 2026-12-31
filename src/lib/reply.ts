@@ -45,6 +45,7 @@ const unsure = /\b(can't|cannot|couldn't|don't) (\w+ )?(say|tell|promise|confirm
 const checks = [
   /\b(checking|looking into|look into|looking at|looking for|working on|asking|waiting|reviewing|finding out|figuring|contacting|chasing|in progress|in the works|in process|under review|pending|on it)\b/,
   /\b(let me|i'll|we'll|i will|we will|i need to|we need to|i have to|we have to|going to|need to|gonna|should|can) (\w+ ){0,2}(check|ask|find out|get back|look into|talk to|speak to|speak with|talk with|confirm|follow up|reach out|contact|email|call|raise|run (it|this)|book|arrange|request|order|hire|organi[sz]e|answer|update|see if|have an answer|know (more|by|on|after|soon))\b/,
+  /\b(i'll|we'll|you'll|i will|we will|you will|i can|we can|you should) (\w+ ){0,3}(tell you|answer|reply|respond|decide|know|hear( from (me|us))?|decision|news) (\w+ ){0,2}(by|on|before|after|today|tomorrow|tonight|soon|next|this)\b/,
   /\b(get back to you|let you know|keep you (posted|updated)|be in touch|circle back|hear back|haven't heard|find out)\b(?! if (that|this|it|anything|things|something) changes?)/,
   /\b(asked|emailed|contacted|called|messaged|forwarded|passed|sent|submitted|requested) (\w+ ){0,4}(hr|finance|agency|agencies|boss|director|admin|office|facilities|request|quote|approval|on to|along)\b/,
   /\b(needs?|requires?|awaiting|subject to) (\w+ ){0,3}(approval|sign[- ]off|permission|authori[sz]ation)\b/,
@@ -69,11 +70,14 @@ function booked(sentence: string): boolean {
   );
 }
 
+// "Captions are unavailable", "captions won't work"
+const notAvailable = /^(?: (?!(?:if|when|because|since|as|unless|until|and|where)\b)[\w-]+){0,3} (?:unavailable|impossible|no longer|out of the question|not|(?:are|is|was|were|wo|ca|do|does|could|would)n't|cannot)\b/;
+
 // "We can't do captions" is not an offer. "You don't have to come" is.
 const offered = (sentence: string) =>
   clausesOf(sentence).some((clause) => offers.some((words) => {
     const match = words.exec(clause);
-    return match !== null && !negated.test(clause.slice(0, match.index));
+    return match !== null && !negated.test(clause.slice(0, match.index)) && !notAvailable.test(clause.slice(match.index + match[0].length));
   }));
 
 export function readReply(text: string): ReplyReading {

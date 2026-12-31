@@ -1,4 +1,4 @@
-import { isDay, months, weekdayOf, weekdays } from "./dates.ts";
+import { isDay, months, weekdays } from "./dates.ts";
 import { listMeetings } from "./series.ts";
 import type { Series } from "./types.ts";
 
@@ -38,7 +38,8 @@ const half = "([ap])\\.?\\s?m\\b\\.?";
 const afterHour = "(?=\\s*(?:$|[.,;!?)\\u0000]|(?:on|for|in|to|and|or|every|each|until|till|with|this|next|sharp|today|tomorrow|but|because|so|if|we|i|the|please|when|as|is|are|will|at|by|instead)\\b))";
 
 // Finds each date, day, time, number, "not" and "no", in the order they appear.
-function factsIn(text: string): Found[] {
+// "rest" is the text with every fact blanked out, so a full stop left in it really ends a sentence.
+function scan(text: string): { facts: Found[]; rest: string } {
   let t = plain(text);
   const found: Found[] = [];
   const take = (pattern: string, make: (groups: string[]) => Fact | Fact[] | null) => {
@@ -108,13 +109,32 @@ function factsIn(text: string): Found[] {
     return { type: "number", key, label: `${n}${nth}${percent}` };
   });
 
-  return found.sort((a, b) => a.at - b.at);
+  return { facts: found.sort((a, b) => a.at - b.at), rest: t };
+}
+const factsIn = (text: string) => scan(text).facts;
+
+// Which day, date or time each "not" or "no" belongs to: the next one in the same part of the sentence, or else the
+// one before it, or else the nearest in the same sentence.
+function negationsIn(text: string): Fact[] {
+  const { facts, rest } = scan(text);
+  const ends = (pattern: RegExp) => [...rest.matchAll(pattern)].map((m) => m.index);
+  const part = (marks: number[], at: number) => marks.filter((m) => m < at).length;
+  const [sentences, clauses] = [ends(/[.!?;\n]/g), ends(/[.!?;\n,]|\b(?:and|but)\b/g)];
+  const when = facts.filter((f) => ["weekday", "date", "month", "day", "time"].includes(f.type));
+  return facts.filter((f) => f.type === "negation").map((not) => {
+    const nearest = (marks: number[]) => {
+      const near = when.filter((f) => part(marks, f.at) === part(marks, not.at));
+      return near.find((f) => f.at > not.at) ?? near.findLast((f) => f.at < not.at);
+    };
+    const to = nearest(clauses) ?? nearest(sentences);
+    return { type: "negation", key: `${not.key} ${to ? `${to.type} ${to.key}` : ""}`, label: to ? `"${not.label}" with ${to.label}` : `"${not.label}" on its own` };
+  });
 }
 
 const same = (a: Fact, b?: Fact) => a.type === b?.type && a.key === b.key;
 
 // What is in the first list and not in the second. Each fact is used up once, so losing one of two is noticed.
-function without(list: Found[], other: Found[]): Found[] {
+function without<T extends Fact>(list: T[], other: T[]): T[] {
   const left = [...other];
   return list.filter((fact) => {
     const i = left.findIndex((f) => same(f, fact));
@@ -137,8 +157,12 @@ export function factsMatch(source: string, readBack: string): { ok: boolean; mis
     // "Tuesday at 9, Thursday at 10" must not pass as "Tuesday at 10, Thursday at 9".
     const several = a.some((x) => a.some((y) => x.type === y.type && x.key !== y.key));
     if (several && a.some((fact, i) => !same(fact, b[i]))) return { ok: false, missing: [`the order: ${labels(a).join(", ")}`], added: [] };
+    // "Tuesday, not January 7" must not pass as "January 7, not Tuesday".
+    const [nots, readNots] = [negationsIn(source), negationsIn(readBack)];
+    const moved = { missing: labels(without(nots, readNots)), added: labels(without(readNots, nots)) };
+    return { ok: !moved.missing.length && !moved.added.length, ...moved };
   }
-  return { ok: !missing.length && !added.length, missing, added };
+  return { ok: false, missing, added };
 }
 
 const list = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
@@ -146,12 +170,11 @@ const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.sl
 
 // Questions to ask when the signing names a day, date or time that differs from what was typed.
 export function conflicts(text: string, series: Series): string[] {
-  let days = [series.firstDate, series.lastDate].filter(isDay);
-  const ends = days;
+  let days: string[];
   try {
-    days = [...days, ...listMeetings(series).map((m) => m.date)];
+    days = listMeetings(series).map((m) => m.date);
   } catch {
-    // The dates themselves are checked elsewhere.
+    return []; // the typed dates need fixing first, and their own check says so
   }
   const typedDays = list([...new Set(series.weekdays)].sort().map((d) => `${weekdays[d]}s`));
   const typedDates = `meetings from ${series.firstDate} to ${series.lastDate}`;
@@ -160,7 +183,7 @@ export function conflicts(text: string, series: Series): string[] {
     const ask = (typed: string) => [`The signing says ${fact.label}. You typed ${typed}. Which is right?`];
     switch (fact.type) {
       case "weekday":
-        return series.weekdays.includes(fact.weekday) || ends.some((d) => weekdayOf(d) === fact.weekday) ? [] : ask(typedDays);
+        return series.weekdays.includes(fact.weekday) ? [] : ask(typedDays);
       case "date":
         return days.some((d) => +d.slice(5, 7) === fact.month && +d.slice(8) === fact.day && (!fact.year || +d.slice(0, 4) === fact.year)) ? [] : ask(typedDates);
       case "month":

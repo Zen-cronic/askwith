@@ -38,7 +38,7 @@ export function statusOf(meetingId: string, events: RecordEvent[]): MeetingStatu
 
 // The meeting date is over and nobody was booked. It still counts as without one.
 export const wentAheadWithout = (meeting: Meeting, events: RecordEvent[], today: string) =>
-  meeting.date < today && !["booked", "agreed_other"].includes(statusOf(meeting.id, events));
+  meeting.date < today && statusOf(meeting.id, events) !== "booked";
 
 export const isAsk = (event: RecordEvent) => event.type === "request" || event.type === "question" || event.type === "follow_up";
 
@@ -48,7 +48,7 @@ export function countsOf(meetings: Meeting[], events: RecordEvent[]): Counts {
   const status = meetings.map((m) => statusOf(m.id, events));
   return {
     booked: status.filter((s) => s === "booked").length,
-    without: status.filter((s) => s !== "booked" && s !== "agreed_other").length,
+    without: status.filter((s) => s !== "booked").length, // also when the worker accepted something else
     timesAsked: about.filter(isAsk).length,
     messagesSaved: about.filter((e) => e.type === "question" || (e.type === "follow_up" && e.planned)).length,
   };
