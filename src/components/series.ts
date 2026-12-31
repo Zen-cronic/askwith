@@ -1,0 +1,99 @@
+import clips from "@/data/sample-clips.json";
+import { listMeetings, factsMatch } from "./demo-engine";
+import type { MeetingStatus, RecordEvent } from "@/lib/types";
+
+export const meetings = listMeetings({
+  name: "Team meetings",
+  place: "Online",
+  weekdays: [2, 4],
+  firstDate: "2027-01-01",
+  lastDate: "2027-01-31",
+  startTime: "09:00",
+  endTime: "09:30",
+});
+
+const checked = clips.map((clip) => ({
+  text: clip.text,
+  id: clip.id,
+  video: clip.video,
+  shown: clip.shown && factsMatch(clip.text, clip.readBack.text).ok,
+}));
+export const sample = checked.find((c) => c.id === "request")!;
+export const initialText = sample.text;
+
+export function replyClip(text: string) {
+  const normalize = (value: string) =>
+    value.toLowerCase().replaceAll("’", "'").replace("we'll", "we will").trim().replace(/[.!]$/, "");
+  return checked.find((c) => c.id.startsWith("reply-") && normalize(c.text) === normalize(text));
+}
+export const sampleReply = "We'll see what we can do";
+
+export const labels: Record<MeetingStatus, string> = {
+  asked: "Still asking",
+  still_asking: "Still asking",
+  booked: "Interpreter booked",
+  your_decision: "Worker to decide",
+  agreed_other: "Offer accepted",
+  stopped: "Follow-ups stopped",
+};
+
+export function dayLabel(day: string, short = false) {
+  return new Date(day + "T12:00:00").toLocaleDateString(
+    "en-US",
+    short ? { month: "short", day: "numeric" } : { weekday: "long", month: "long", day: "numeric" },
+  );
+}
+
+export function formatTime(time: string) {
+  const [hour, minute] = time.split(":");
+  return `${Number(hour) % 12 || 12}:${minute} ${Number(hour) < 12 ? "am" : "pm"}`;
+}
+
+export function stamp(at: string) {
+  return new Date(at)
+    .toLocaleString("en-US", {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone: "America/Toronto",
+    })
+    .replace("AM", "am")
+    .replace("PM", "pm");
+}
+
+export function today() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+}
+
+type WithoutMetadata<E> = E extends RecordEvent ? Omit<E, "id" | "at" | "meetingIds"> : never;
+export type Entry = WithoutMetadata<RecordEvent>;
+export function eventFor(ids: string[], entry: Entry): RecordEvent {
+  return { ...entry, at: new Date().toISOString(), meetingIds: ids, id: crypto.randomUUID() };
+}
+
+export type Request = { text: string; signed: boolean; sample: boolean; video?: Blob; share: boolean };
+export const initialRequest: Request = { text: initialText, signed: true, sample: true, share: false };
+
+export function firstEvent(request: Request): RecordEvent {
+  return eventFor(
+    meetings.map((m) => m.id),
+    {
+      type: "request",
+      by: "worker",
+      text: request.text,
+      signed: request.signed,
+    },
+  );
+}
+
+export function eventText(event: RecordEvent) {
+  switch (event.type) {
+    case "booking":
+      return `Human ASL interpreter confirmed. Provider: ${event.provider}`;
+    case "promise":
+      return `I’ll answer by ${dayLabel(event.answerBy)}.`;
+    case "stopped":
+      return "Stop asking.";
+    default:
+      return event.text;
+  }
+}
