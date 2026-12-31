@@ -1,0 +1,83 @@
+.results main {
+  max-width: 860px;
+  margin: 0 auto;
+  padding-bottom: 72px;
+  font-size: 18px;
+  line-height: 1.5;
+  text-align: left;
+}
+.results .land-header > a:first-child {
+  color: inherit;
+  text-decoration: none;
+}
+.results h1 {
+  margin: 32px 0 16px;
+  font-size: clamp(42px, 7vw, 76px);
+}
+.results .results-lead {
+  font-size: 22px;
+}
+.results section {
+  display: grid;
+  gap: 16px;
+  margin-top: 52px;
+}
+.results h2 {
+  font-size: clamp(27px, 4vw, 38px);
+}
+.results table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.results th,
+.results td {
+  padding: 14px 10px 14px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 2px solid var(--line);
+}
+.results tbody th {
+  font-weight: 500;
+}
+.results td {
+  font: 800 25px/1.1 var(--display);
+  white-space: nowrap;
+}
+.results dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+}
+.results dl div {
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--waiting);
+}
+.results dt {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+.results dd {
+  font-size: 23px;
+  line-height: 1.25;
+}
+.results ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-left: 22px;
+}
+.results section a {
+  color: inherit;
+  font-weight: 700;
+}
+@media (max-width: 480px) {
+  .results th,
+  .results td {
+    font-size: 16px;
+    padding-right: 6px;
+  }
+  .results td {
+    font-size: 20px;
+  }
+}
