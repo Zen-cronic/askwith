@@ -79,6 +79,33 @@ describe("R6 reading a reply", () => {
   });
 
   it.each([
+    "Captions and notes are unavailable.",
+    "Captions, notes and a transcript are unavailable.",
+    "Captions or notes aren't available.",
+    "We can't do captions or notes.",
+    "We can't offer captions, notes or a recording.",
+    "Unfortunately we cannot provide captions and notes.",
+    "Neither captions nor notes are available.",
+  ])("R6: one no covers every option it names: %j", (text) => {
+    const r = readReply(text);
+    expect(r.kind).not.toBe("other_offer");
+    expect(r.offer).toBeFalsy();
+  });
+
+  it.each<[string, RegExp]>([
+    ["Captions are unavailable, but we can send notes.", /notes/i],
+    ["Captions and a transcript are unavailable. We can send notes.", /notes/i],
+    ["We can't do captions or a recording, but someone can take notes.", /notes/i],
+    ["We can send notes, but captions are unavailable.", /notes/i],
+    ["Notes are unavailable, but we can turn on captions.", /captions/i],
+  ])("R6: a separate real offer still counts beside a no: %j", (text, offered) => {
+    const r = readReply(text);
+    expect(r.kind).toBe("other_offer");
+    expect(r.offer).toMatch(offered);
+    expect(text).toContain(r.offer);
+  });
+
+  it.each([
     "Captions are available.",
     "An interpreter isn't available, but we can turn on captions.",
     "We don't have an interpreter. Someone can take notes for you.",

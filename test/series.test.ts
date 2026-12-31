@@ -155,6 +155,29 @@ describe("R13 settings the app is not for", () => {
     },
   );
 
+  it.each([
+    "Talking about my medication with my medical team",
+    "Meeting with my care team about my surgery",
+    "My appointment with the hospital staff",
+    "Going over my test results with clinic staff",
+    "Team check-in about my chemotherapy",
+    "Dialysis team meeting about my treatment",
+    "Weekly meeting with my cancer care team",
+    "Treatment plan, medical team, Room 4",
+  ])("R13: stops for a person's own care, even with team or staff in the words: %j", (text) => {
+    expect(isBlockedSetting(text)).toBe(true);
+  });
+
+  it.each([
+    "Staff meeting, City Hospital",
+    "Weekly team meeting at the clinic",
+    "Clinic staff meeting",
+    "Hospital reception team weekly meeting",
+    "All-staff meeting, hospital cafeteria",
+  ])("R13: an ordinary staff meeting at a hospital or clinic is work: %j", (text) => {
+    expect(isBlockedSetting(text)).toBe(false);
+  });
+
   it.each(["Remote work policy review", "Courtyard garden volunteers", "Meeting with Courtney"])(
     "R13 DERIVED: a word that only looks like a blocked one is fine: %j",
     (text) => {

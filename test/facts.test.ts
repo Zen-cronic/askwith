@@ -111,6 +111,34 @@ describe("R7 what a not or a no belongs to", () => {
     expect(factsMatch(source, readBack)).toEqual({ ok: true, missing: [], added: [] });
   });
 
+  it.each([
+    ["while", "Tuesday is not booked while Thursday is.", "Tuesday is booked, not Thursday."],
+    ["while, the other way round", "Tuesday is booked while Thursday is not.", "Tuesday is not booked while Thursday is."],
+    ["while at the start", "While Tuesday is booked, Thursday is not.", "While Tuesday is not booked, Thursday is."],
+    ["but", "Tuesday is not booked but Thursday is.", "Tuesday is booked but Thursday is not."],
+    ["and", "Tuesday is not booked and Thursday is.", "Tuesday is booked and Thursday is not."],
+    ["and, with a short form", "Tuesday isn't booked and Thursday is.", "Tuesday is booked and Thursday isn't."],
+    ["a comma", "Tuesday is not booked, Thursday is.", "Tuesday is booked, Thursday is not."],
+    ["while, between dates", "January 5 is not booked while January 12 is.", "January 5 is booked while January 12 is not."],
+    ["and, as a no", "There is no interpreter on Tuesday and there is one on Thursday.", "There is one on Tuesday and there is no interpreter on Thursday."],
+  ])("R7: holds the clip when a not moves between two days joined by %s", (_joined, source, readBack) => {
+    const result = factsMatch(source, readBack);
+    expect(result.ok).toBe(false);
+    expect(result.missing.length + result.added.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ["Tuesday is not booked while Thursday is.", "Tuesday isn't booked while Thursday is."],
+    ["Tuesday is not booked while Thursday is.", "Tuesday is not booked, but Thursday is."],
+    ["Tuesday is not booked but Thursday is.", "Tuesday isn't booked, and Thursday is."],
+    ["Tuesday is booked and Thursday is not.", "Tuesday is booked, but Thursday isn't."],
+    ["Tuesday is booked, Thursday is not.", "Tuesday is booked while Thursday is not."],
+    ["January 5 is not booked while January 12 is.", "January 5th isn't booked, but Jan 12th is."],
+    ["Tuesday and Thursday are not booked.", "Tuesday and Thursday aren't booked."],
+  ])("R7: still shows the clip when only the joining word or short form changes: %j read as %j", (source, readBack) => {
+    expect(factsMatch(source, readBack)).toEqual({ ok: true, missing: [], added: [] });
+  });
+
   it("R7 DERIVED: still shows the clip when the day moves to the front of the sentence", () => {
     expect(factsMatch("The interpreter is not booked for Tuesday.", "On Tuesday, the interpreter is not booked.").ok).toBe(true);
   });
