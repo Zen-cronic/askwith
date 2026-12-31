@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as api from "./api";
 import { Player } from "./media";
-import { usePrivateView, useSharedVideo, Opening } from "./private-view";
+import { usePrivateView, useSharedVideo, Opening, PrivateLink } from "./private-view";
 import { readReply } from "./demo-engine";
 import { weekdays, weekdayOf } from "@/lib/dates";
 import { dateInReply } from "@/lib/facts";
@@ -79,6 +79,8 @@ export function Manager({ view, token, selected, select, send, decide }: Props) 
   const scope = view.meetings.length + " meetings on " + days;
   const booking = events.findLast((e) => e.type === "booking");
   const active = !wentAheadWithout && (status === "asked" || status === "still_asking");
+  // Someone who stopped asking hasn't refused an interpreter, so a booking can still be confirmed.
+  const bookable = active || (status === "stopped" && !wentAheadWithout);
   const showRequest = !decide || mode === "reply";
   async function post(action: api.ManagerAction) {
     if (busy) return;
@@ -208,7 +210,7 @@ export function Manager({ view, token, selected, select, send, decide }: Props) 
             {confirm}
           </div>
         </>
-      ) : mode === "confirm" && active ? (
+      ) : mode === "confirm" && bookable ? (
         <form
           className="stack"
           onSubmit={(e) => {
@@ -261,11 +263,14 @@ export function Manager({ view, token, selected, select, send, decide }: Props) 
               )}
             </>
           ) : !active ? (
-            <h3>
-              {status === "agreed_other"
-                ? "The " + person + " accepted your offer for this meeting."
-                : labels[status]}
-            </h3>
+            <>
+              <h3>
+                {status === "agreed_other"
+                  ? "The " + person + " accepted your offer for this meeting."
+                  : labels[status]}
+              </h3>
+              {bookable && confirm}
+            </>
           ) : (
             <>
               {latest?.type === "decision" && <p className="incoming">{latest.text}</p>}
@@ -354,7 +359,11 @@ export function Manager({ view, token, selected, select, send, decide }: Props) 
   );
 }
 
-export function RealManager({ token }: { token: string }) {
+export function ManagerPage() {
+  return <PrivateLink>{(token) => <RealManager key={token} token={token} />}</PrivateLink>;
+}
+
+function RealManager({ token }: { token: string }) {
   const { view, update, error } = usePrivateView(token, api.getManager);
   const [choice, select] = useState("");
   const selected =

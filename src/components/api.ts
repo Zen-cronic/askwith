@@ -76,7 +76,8 @@ export type ReplyResult = Pick<ReplyReading, "kind" | "missing"> & {
   view: ManagerView;
 };
 export type DecisionInput = Dates & { reply: string; accept: boolean; text: string; reading?: string };
-export type FollowUpInput = { text?: string; meetingIds?: string[] };
+// One submission id per message, so sending the same one again records it once.
+export type FollowUpInput = Dates & { submission: string; planned: true; text: string };
 export type Problem = { error: { code: string; message: string }; questions?: string[]; view?: WorkerView };
 
 export class ApiError extends Error {

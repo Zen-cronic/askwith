@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { wentAheadWithout } from "@/lib/record";
 import { readReply, nextQuestion, counts, statuses, listMeetings } from "./demo-engine";
 import * as api from "./api";
-import { Opening, usePrivateView, useSharedVideo } from "./private-view";
+import { Opening, PrivateLink, usePrivateView, useSharedVideo } from "./private-view";
 import { Manager, Status } from "./manager";
 import { Player, generatedLabel } from "./media";
 import { Signed, BookingCheck } from "./signed";
@@ -79,7 +79,11 @@ function Dialog({
   );
 }
 
-export function PrivateBoard({ token }: { token: string }) {
+export function WorkerPage() {
+  return <PrivateLink>{(token) => <PrivateBoard key={token} token={token} />}</PrivateLink>;
+}
+
+function PrivateBoard({ token }: { token: string }) {
   const [deleted, setDeleted] = useState<api.DeleteResult>();
   if (deleted) return <Deleted result={deleted} />;
   return <LiveBoard token={token} setDeleted={setDeleted} />;
@@ -204,7 +208,7 @@ export function Board({ remote }: { remote?: Remote }) {
       } catch {}
   }, [token]);
   const link = remote
-    ? manager && location.origin + "/r/" + manager
+    ? manager && location.origin + "/r#" + manager
     : api.managerLink(record[0].id, selected);
 
   useEffect(() => {
@@ -228,7 +232,8 @@ export function Board({ remote }: { remote?: Remote }) {
       if (target.status === "booked") add([id], { ...action, by: "manager" });
       return;
     }
-    if (!["asked", "still_asking"].includes(target.status)) return;
+    const stoppedBooking = target.status === "stopped" && action.type === "booking";
+    if (!["asked", "still_asking"].includes(target.status) && !stoppedBooking) return;
     if (action.type === "reply") {
       const reading = readReply(action.text);
       add(
@@ -241,7 +246,7 @@ export function Board({ remote }: { remote?: Remote }) {
   }
   function close() {
     if (links) {
-      location.assign("/w/" + links.worker);
+      location.assign("/w#" + links.worker);
       return;
     }
     setPanel(undefined);
@@ -264,18 +269,22 @@ export function Board({ remote }: { remote?: Remote }) {
     setLinks(pair);
     setPanel("links");
   }
+  // A refused change can bring the newer request with it. Show that, and let the caller show the message.
+  async function apply(run: Promise<api.WorkerView>) {
+    try {
+      remote!.update(await run);
+    } catch (err) {
+      if (err instanceof api.ApiError && err.view) remote!.update(err.view);
+      throw err;
+    }
+  }
   async function decide(accept: boolean, words?: string, reading?: string) {
     const text = words || (accept ? "Accept for this meeting" : "Keep asking");
     if (!reviewing || offer?.id !== reviewing) return;
     if (remote) {
-      try {
-        remote.update(
-          await api.decide(remote.token, { reply: reviewing, accept, text, reading, meetingIds: [selected] }),
-        );
-      } catch (err) {
-        if (err instanceof api.ApiError && err.view) remote.update(err.view);
-        throw err;
-      }
+      await apply(
+        api.decide(remote.token, { reply: reviewing, accept, text, reading, meetingIds: [selected] }),
+      );
     } else add([selected], { type: "decision", by: "worker", text, accept, signed: false });
     close();
   }
@@ -314,8 +323,13 @@ export function Board({ remote }: { remote?: Remote }) {
     last.type === "booking" &&
     meeting.date === "2027-01-05" &&
     meeting.startTime === "09:00";
+  const booking = events.findLast((e) => e.type === "booking");
+  const booked = meeting.status === "booked" && booking;
   const showReply =
-    reply && !held && (view || (last.type !== "booking" && last.type !== "booking_cancelled"));
+    reply &&
+    !held &&
+    !(booked && events.indexOf(reply) < events.indexOf(booking)) &&
+    (view || (last.type !== "booking" && last.type !== "booking_cancelled"));
   return (
     <>
       <Header open={setPanel} />
@@ -372,8 +386,11 @@ export function Board({ remote }: { remote?: Remote }) {
               ) : (
                 <small>The {recipient}’s link is available in the tab where you created the request.</small>
               )}
-              <CopyLink label="my private link" value={location.origin + "/w/" + token} />
+              <CopyLink label="my private link" value={location.origin + "/w#" + token} />
               <small>Still Asking doesn’t send email.</small>
+              <small>
+                We delete this request 14 days after the last meeting, or when you choose Delete everything.
+              </small>
             </aside>
           ) : (
             <Manager
@@ -433,10 +450,10 @@ export function Board({ remote }: { remote?: Remote }) {
                 <dd>{totals.messagesSaved}</dd>
               </div>
             </dl>
-            {last.type === "booking" && view && (
+            {booked && view && (
               <div className="update" role="status">
                 <strong>Interpreter booked for {dayLabel(meeting.date, true)}</strong>
-                <p>Provided by {last.provider}</p>
+                <p>Provided by {booking.provider}</p>
               </div>
             )}
             {held && <BookingCheck />}
@@ -482,9 +499,9 @@ export function Board({ remote }: { remote?: Remote }) {
           {panel === "links" && links && (
             <div className="stack">
               <p>Save your private link now. Anyone with it can change or delete this request.</p>
-              <CopyLink label="my private link" value={location.origin + "/w/" + links.worker} />
+              <CopyLink label="my private link" value={location.origin + "/w#" + links.worker} />
               <p>Send only the reply link to the person arranging the interpreter. We don’t send email.</p>
-              <CopyLink label="reply link" value={location.origin + "/r/" + links.manager} />
+              <CopyLink label="reply link" value={location.origin + "/r#" + links.manager} />
               <button className="primary" onClick={close}>
                 Open my board
               </button>
@@ -499,7 +516,7 @@ export function Board({ remote }: { remote?: Remote }) {
               scheduled={view?.followUps}
               save={(next) =>
                 act(async () => {
-                  if (remote) remote.update(await api.savePlan(remote.token, next));
+                  if (remote) await apply(api.savePlan(remote.token, next));
                   else setPlan(next);
                 })
               }
@@ -512,17 +529,17 @@ export function Board({ remote }: { remote?: Remote }) {
                     )
                     .map((m) => m.id);
                   if (meetingIds.length) {
-                    if (remote) remote.update(await api.stop(remote.token, { meetingIds }));
+                    if (remote) await apply(api.stop(remote.token, { meetingIds }));
                     else add(meetingIds, { type: "stopped", by: "worker" });
                   }
                   setPlan(undefined);
                   close();
                 })
               }
-              prepare={(words) =>
+              prepare={(message) =>
                 act(async () => {
-                  if (remote) remote.update(await api.followUp(remote.token, {}));
-                  else add([selected], { type: "follow_up", by: "worker", text: words, planned: true });
+                  if (remote) await apply(api.followUp(remote.token, message));
+                  else add([selected], { type: "follow_up", by: "worker", text: message.text, planned: true });
                   close();
                 })
               }

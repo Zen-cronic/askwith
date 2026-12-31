@@ -1,6 +1,6 @@
 import { nextFollowUp, recordAsCsv } from "./demo-engine";
-import { downloadRecord, messageOf, type Plan, type FollowUp as Schedule } from "./api";
-import { useState } from "react";
+import { downloadRecord, messageOf, type FollowUpInput, type Plan, type FollowUp as Schedule } from "./api";
+import { useRef, useState } from "react";
 import type { RecordEvent, Meeting, Setting } from "@/lib/types";
 import { dayLabel, eventText, roles, stamp } from "./series";
 
@@ -101,7 +101,7 @@ export function FollowUp({
   busy: boolean;
   save: (plan: Plan) => Promise<boolean>;
   stop: () => void;
-  prepare: (text: string) => void;
+  prepare: (message: FollowUpInput) => void;
 }) {
   const [delay, setDelay] = useState(plan?.afterWeekdays ?? 2);
   const [words, setWords] = useState(plan?.words ?? "I am asking again about an ASL interpreter.");
@@ -112,6 +112,13 @@ export function FollowUp({
       ? scheduled[0]
       : nextFollowUp(meeting, events, day, { timeZone, words, afterWeekdays: delay });
   const promise = events.findLast((e) => e.type === "promise");
+  const sending = useRef<FollowUpInput>(null);
+  // Keeps the same id while the message stays the same, so trying again can't record it twice.
+  function messageFor(text: string, meetingIds: string[]): FollowUpInput {
+    const last = sending.current;
+    if (last?.text === text && last.meetingIds.join() === meetingIds.join()) return last;
+    return (sending.current = { submission: crypto.randomUUID(), planned: true, text, meetingIds });
+  }
   return (
     <div className="stack">
       <h3>{scheduled && !editing ? "All open meetings" : dayLabel(meeting.date)}</h3>
@@ -164,7 +171,7 @@ export function FollowUp({
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(next.text + "\n" + link);
-                  prepare(next.text);
+                  prepare(messageFor(next.text, scheduled?.[0].meetingIds ?? [meeting.id]));
                 } catch {
                   setError("Can’t copy automatically. Select the message above to copy it.");
                 }
