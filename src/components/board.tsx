@@ -336,11 +336,14 @@ export function Board({ remote }: { remote?: Remote }) {
       <Header open={setPanel} />
       <main className="wrap">
         <h1>
-          {view ? "Your interpreter request" : "Sign once. It keeps asking until an interpreter is booked."}
+          {view
+            ? "Your interpreter request"
+            : "Sign once. Your request stays open until an interpreter is booked."}
         </h1>
         {remote?.error && <p role="alert">{remote.error}</p>}
         <div className={"workspace" + (remote ? " private" : "") + (held ? " with-hold" : "")}>
           <section className="request" aria-label={person}>
+            {!view && <h2 className="view desktop-only">The {person}’s view</h2>}
             {source && !view && shared && typeof source === "string" ? (
               <video
                 className="poster"
@@ -361,11 +364,11 @@ export function Board({ remote }: { remote?: Remote }) {
               )
             )}
             <div>
-              <h2>
-                {view
-                  ? "Your request to the " + recipient
-                  : "The " + person + "’s " + (source ? "signed " : "") + "request"}
-              </h2>
+              {view ? (
+                <h2>Your request to the {recipient}</h2>
+              ) : (
+                <h3>The {source ? "signed " : ""}request</h3>
+              )}
               <p className="english">{text}</p>
               <small>
                 {view

@@ -110,7 +110,7 @@ export function Manager({ view, token, selected, select, send, decide }: Props) 
             <span className="compact-only">Request from the {person}</span>
           </>
         ) : decide ? (
-          "The " + recipient + "’s reply"
+          "The " + recipient + "’s view"
         ) : (
           "ASL interpreter request"
         )}
@@ -277,7 +277,10 @@ export function Manager({ view, token, selected, select, send, decide }: Props) 
               {asked && (
                 <>
                   <p className="outgoing">{answer.text}</p>
-                  <h3>{latest.text}</h3>
+                  <div>
+                    <small>Still Asking asks</small>
+                    <h3>{latest.text}</h3>
+                  </div>
                   {reading.kind === "checking" && (
                     <form
                       className="stack"

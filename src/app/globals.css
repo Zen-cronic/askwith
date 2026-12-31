@@ -61,7 +61,7 @@ dd {
   letter-spacing: -0.012em;
 }
 h1 {
-  font-size: clamp(30px, 3.13vw, 45px);
+  font-size: clamp(30px, 2.8vw, 41px);
   margin: 16px 0 18px;
   letter-spacing: -0.024em;
   text-wrap: balance;
@@ -85,7 +85,7 @@ textarea {
 }
 button,
 select,
-input:not([type="checkbox"], [type="range"]),
+input:not([type="checkbox"], [type="radio"], [type="range"]),
 textarea {
   min-height: 44px;
   border: 1px solid var(--line);
@@ -95,7 +95,7 @@ textarea {
 }
 textarea,
 select,
-input:not([type="checkbox"], [type="range"]) {
+input:not([type="checkbox"], [type="radio"], [type="range"]) {
   width: 100%;
   margin-top: 6px;
   font-weight: 450;
@@ -105,7 +105,7 @@ textarea {
   display: block;
   resize: vertical;
 }
-input[type="checkbox"] {
+input:is([type="checkbox"], [type="radio"]) {
   flex: none;
   width: 22px;
   height: 22px;
@@ -219,8 +219,21 @@ dialog header,
   align-items: center;
   gap: 30px;
 }
-.request h2 {
+.request :is(h2, h3) {
   margin-bottom: 12px;
+}
+.request .view {
+  width: 100%;
+  margin: 8px 0 0;
+  font-size: 25px;
+}
+.request:has(.view) {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+.request > div:last-child {
+  flex: 1;
+  min-width: 0;
 }
 .english {
   font-size: clamp(18px, 1.55vw, 22px);
@@ -524,7 +537,7 @@ body:has(dialog[open]) {
   .request {
     gap: 20px;
   }
-  .request h2 {
+  .request :is(h2, h3) {
     margin-bottom: 6px;
   }
   .request .english {
@@ -697,7 +710,7 @@ body:has(dialog[open]) {
   .request .player {
     width: 36%;
   }
-  .request h2 {
+  .request :is(h2, h3) {
     font-size: 19px;
     margin-bottom: 6px;
   }
@@ -1174,6 +1187,23 @@ dialog:has(.compose-body .facts) {
   background: var(--waiting);
   border-color: var(--ink);
 }
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
+.offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.offer > div {
+  flex: 1 1 240px;
+}
 .mismatch {
   padding: 12px;
   background: var(--waiting);
@@ -1396,14 +1426,20 @@ dialog:has(.compose-body) header {
     gap: 14px;
     align-items: stretch;
   }
+  .composer[data-step="review"] .compose-body:has(.facts) video {
+    max-height: 22vh;
+  }
+  dialog:has(.composer[data-step="review"] .facts) {
+    max-height: 95dvh;
+  }
   .composer[data-step="review"] .compose-body:has(.facts) .signing {
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
     align-items: start;
     column-gap: 24px;
-    grid-template-rows: 1fr auto;
+    grid-template-rows: auto auto 1fr;
   }
   .composer[data-step="review"] .compose-body:has(.facts) .player {
-    grid-row: span 2;
+    grid-row: span 3;
   }
   .composer[data-step="review"] .facts {
     grid-template-columns: 1fr 1fr;
@@ -1422,7 +1458,7 @@ dialog:has(.compose-body) header {
     grid-row: 1;
     text-align: right;
   }
-  .composer[data-step="review"] .facts [role="alert"] {
+  .composer[data-step="review"] .facts :is([role="alert"], .listed) {
     grid-column: span 2;
   }
 }
