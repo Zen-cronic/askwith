@@ -113,7 +113,7 @@ export function Player({
           setDuration(video.duration);
           if (autoPlay && !matchMedia("(prefers-reduced-motion: reduce)").matches)
             void video.play().catch(() => {});
-          else if (generated) video.currentTime = Math.min(1.5, video.duration / 2);
+          else if (generated && stopAt.current === undefined) video.currentTime = Math.min(1.5, video.duration / 2);
         }}
       />
       {showCaptions && (

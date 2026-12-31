@@ -18,8 +18,13 @@ describe("captions follow the signing", () => {
     expect([4.167, 6, 7.99].map((t) => lineAt(lines, t))).toEqual([1, 1, 1]);
   });
 
-  it("shows nothing after the last line ends, or with no lines", () => {
-    expect(lineAt(lines, 8)).toBe(-1);
+  it("doesn't show a line long before its signing starts", () => {
+    const late = [{ start: 5, end: 8 }];
+    expect([0, 4.4, 4.6, 5].map((t) => lineAt(late, t))).toEqual([-1, -1, 0, 0]);
+  });
+
+  it("clears soon after the last line ends, and shows nothing with no lines", () => {
+    expect([8, 8.4, 8.5].map((t) => lineAt(lines, t))).toEqual([1, 1, -1]);
     expect(lineAt([], 1)).toBe(-1);
   });
 });
