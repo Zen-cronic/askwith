@@ -74,7 +74,7 @@ export function tokenHash(request: Request): string {
 }
 
 type Role = "worker" | "manager";
-const gone = () => new Problem(404, "no_such_link", "This link doesn't work. It may have been deleted.");
+export const gone = () => new Problem(404, "no_such_link", "This link doesn't work. It may have been deleted.");
 
 function check(request: Request, role: Role, saved: StoredRequest | undefined | null): StoredRequest {
   const expected = role === "worker" ? saved?.id : saved?.managerHash;
@@ -98,6 +98,11 @@ export async function open(request: Request, role: Role): Promise<Loaded> {
 // Only the request, for steps that don't need the record. Costs no listing.
 export async function openRequest(request: Request, role: Role): Promise<StoredRequest> {
   return check(request, role, await store().getRequest(await requestId(request, role)));
+}
+
+// The last look before something private is given out, for steps that took a while.
+export async function stillThere(id: string) {
+  if (!(await store().getRequest(id))) throw gone();
 }
 
 // A page that already has a version asks "anything new?" and gets a tiny answer when there is not.

@@ -4,8 +4,8 @@ import { meetingIds, text } from "../../../../server/input.ts";
 import { change, managerView, stamp } from "../../../../server/views.ts";
 
 export const POST = route(async (request) => {
-  const all = await open(request, "manager");
   const body = await jsonBody(request);
+  const all = await open(request, "manager");
   const ids = meetingIds(body.meetingIds, all.saved.meetings);
   const words = text(body.text, "What happened", 1000);
   return reply(managerView(await change(all.saved.id, all, ({ events }) => {

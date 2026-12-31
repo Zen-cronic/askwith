@@ -3,7 +3,10 @@ import type { Files } from "./files.ts";
 
 // Runs the real routes on the in-memory store, with Sign-Speak replaced by a stand-in. Any file action or call can be held back or made to fail.
 type Action = { name: string; path: string; data: string };
-const control = vi.hoisted(() => ({ before: null as null | ((action: { name: string; path: string; data: string }) => Promise<void> | void) }));
+const control = vi.hoisted(() => ({
+  before: null as null | ((action: { name: string; path: string; data: string }) => Promise<void> | void),
+  days: new Map<string, number | undefined>(), // how long each written file is kept
+}));
 
 vi.mock("./files.ts", async (original) => {
   const real = await original<typeof import("./files.ts")>();
@@ -14,8 +17,9 @@ vi.mock("./files.ts", async (original) => {
       const files = real.memoryFiles();
       return {
         read: async (path, fresh) => (await watch("read", path), files.read(path, fresh)),
-        write: async (path, data) => (await watch("write", path, data), files.write(path, data)),
-        create: async (path, data) => (await watch("create", path, data), files.create(path, data)),
+        write: async (path, data, days) => (control.days.set(path, days), await watch("write", path, data), files.write(path, data, days)),
+        create: async (path, data, days) => (control.days.set(path, days), await watch("create", path, data), files.create(path, data, days)),
+        swap: async (path, from, to, days) => (control.days.set(path, days), await watch("swap", path, to), files.swap(path, from, to, days)),
         remove: async (paths) => { for (const path of paths) { await watch("remove", path); await files.remove([path]); } },
         list: async (folder) => (await watch("list", folder), files.list(folder)),
       };
@@ -35,6 +39,8 @@ const signedVideo = await import("../app/api/worker/signed-reply/video/route.ts"
 const manager = await import("../app/api/manager/route.ts");
 const reply = await import("../app/api/manager/reply/route.ts");
 const booking = await import("../app/api/manager/booking/route.ts");
+const cancel = await import("../app/api/manager/cancel/route.ts");
+const promise = await import("../app/api/manager/promise/route.ts");
 
 const files = () => (globalThis as { stillAskingFiles?: Map<string, Buffer> }).stillAskingFiles;
 const holding = (words: string) => [...files()!].filter(([, data]) => data.toString("latin1").includes(words)).map(([path]) => path);
@@ -52,7 +58,7 @@ function holdWrite(match: (action: Action) => boolean) {
   const g = gate();
   let used = false;
   control.before = (action) => {
-    if (used || !["write", "create"].includes(action.name) || !match(action)) return;
+    if (used || !["write", "create", "swap"].includes(action.name) || !match(action)) return;
     used = true;
     return g.hold();
   };
@@ -63,6 +69,7 @@ function holdWrite(match: (action: Action) => boolean) {
 let calls: string[] = [];
 let uploads: Set<string>;
 let readBack: string;
+let fileStatus: string;
 let onCall: null | ((call: string) => Promise<void> | void) = null;
 const count = (call: string) => calls.filter((c) => c === call).length;
 
@@ -71,14 +78,14 @@ function signSpeak() {
   const json = (body: object, status = 200) => new Response(JSON.stringify(body), { status });
   return async (input: string | URL | Request, init: RequestInit = {}) => {
     const url = String(input);
-    if (url === "https://clips.example/one") return new Response("a signed clip");
+    if (url === "https://clips.example/one") return (await onCall?.("GET clip"), new Response("a signed clip"));
     const path = url.replace("https://api.sign-speak.com/v1", "");
     const id = path.split("/").at(-1)!;
     const call = `${init.method ?? "GET"} ${path.replace(/\/(file|job)-\d+$/, "")}`;
     calls.push(call);
     await onCall?.(call);
     if (call === "POST /files") { const file = `file-${++n}`; uploads.add(file); return json({ id: file, status: "processing" }, 201); }
-    if (call === "GET /files") return uploads.has(id) ? json({ id, status: "ready", duration_sec: 5 }) : json({}, 404);
+    if (call === "GET /files") return uploads.has(id) ? json({ id, status: fileStatus, duration_sec: 5 }) : json({}, 404);
     if (call === "DELETE /files") return uploads.delete(id) ? json({ deleted: true }) : json({}, 404);
     if (init.method === "POST") return json({ id: `job-${++n}`, status: "queued" }, 202);
     if (path.startsWith("/sign/generations")) return json({ status: "completed", output: { url: "https://clips.example/one" } });
@@ -87,18 +94,22 @@ function signSpeak() {
 }
 
 type Route = (request: Request) => Promise<Response>;
-async function call(route: Route, token?: string, json?: object, { method = json ? "POST" : "GET", query = "", ip = "1.1.1.1" } = {}) {
+type Options = { method?: string; query?: string; ip?: string; bodyWaits?: Promise<void> };
+async function call(route: Route, token?: string, json?: object, { method = json ? "POST" : "GET", query = "", ip = "1.1.1.1", bodyWaits }: Options = {}) {
   const body = json && JSON.stringify(json);
   const headers: Record<string, string> = { host: "app.example", origin: "https://app.example", "x-real-ip": ip };
   if (token) headers.authorization = `Bearer ${token}`;
   if (body) Object.assign(headers, { "content-type": "application/json", "content-length": String(Buffer.byteLength(body)) });
-  const response = await route(new Request(`https://app.example/api${query}`, { method, headers, body }));
+  const slow = bodyWaits && new ReadableStream({ async pull(to) { await bodyWaits; to.enqueue(new TextEncoder().encode(body)); to.close(); } });
+  const init = { method, headers, body: slow ?? body, ...(slow && { duplex: "half" }) };
+  const response = await route(new Request(`https://app.example/api${query}`, init));
   const text = await response.text();
   return { status: response.status, body: (text.startsWith("{") ? JSON.parse(text) : text) as any };
 }
 
 const series = { name: "Weekly team meeting", place: "Room 4", weekdays: [2, 4], startTime: "09:00", endTime: "09:30", firstDate: "2027-01-05", lastDate: "2027-01-28" };
 const request = { adult: true, agree: true, approved: true, setting: "work", timeZone: "America/Toronto", series, lines: [{ start: 0, end: 4, text: "Please book an interpreter." }] };
+const newId = () => crypto.randomUUID();
 const make = async () => (await call(requests.POST, undefined, request)).body as { worker: string; manager: string };
 const say = async (token: string, text: string, meetingIds?: string[]) => {
   const { body } = await call(reply.POST, token, { text, meetingIds });
@@ -136,6 +147,8 @@ beforeEach(() => {
   calls = [];
   uploads = new Set();
   readBack = "Checking with HR.";
+  fileStatus = "ready";
+  control.days.clear();
   vi.stubGlobal("fetch", signSpeak());
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
@@ -175,7 +188,7 @@ describe("R12 nothing is saved after a request is deleted", () => {
     ["plan", (w: string, _m: string) => call(plan.POST, w, { words: "LATE WORDS" })],
     ["reply", (_w: string, m: string) => call(reply.POST, m, { text: "LATE WORDS" })],
     ["booking", (_w: string, m: string) => call(booking.POST, m, { meetingIds: ["m-2027-01-05"], provider: "LATE WORDS", humanInterpreter: true })],
-    ["follow-up", (w: string, _m: string) => call(followUp.POST, w, { text: "LATE WORDS" })],
+    ["follow-up", (w: string, _m: string) => call(followUp.POST, w, { submission: newId(), text: "LATE WORDS" })],
   ])("a %s that is written late leaves nothing behind", async (_what, write) => {
     const { worker: w, manager: m } = await make();
     await say(m, "Let me look into it.");
@@ -283,19 +296,57 @@ describe("R9 follow-ups", () => {
     return links;
   };
 
-  it("records a due follow-up once when it is sent twice at the same time", async () => {
+  const shown = async (w: string) => {
+    const [next] = (await call(worker.GET, w)).body.followUps;
+    return { submission: newId(), planned: true, text: next.text, meetingIds: next.meetingIds };
+  };
+
+  it("records a message once when the same one is sent again, together or later", async () => {
     const { worker: w } = await due();
-    const both = await Promise.all([call(followUp.POST, w, {}), call(followUp.POST, w, {})]);
-    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
-    expect(await followUps(w)).toHaveLength(1);
+    for (const body of [await shown(w), { submission: newId(), text: "Any news?" }]) {
+      const before = (await followUps(w)).length;
+      const both = await Promise.all([call(followUp.POST, w, body), call(followUp.POST, w, body)]);
+      expect(both.map((r) => r.status)).toEqual([200, 200]);
+      await call(followUp.POST, w, { submission: newId(), text: "Something in between." });
+      expect((await call(followUp.POST, w, body)).status).toBe(200);
+      expect(await followUps(w)).toHaveLength(before + 2);
+    }
+  });
+
+  it("records the same words again when they are a new message on another day", async () => {
+    const { worker: w } = await due();
+    expect((await call(followUp.POST, w, { submission: newId(), text: "Any news?" })).status).toBe(200);
+    vi.setSystemTime(new Date("2027-01-08T15:00:00Z"));
+    expect((await call(followUp.POST, w, { submission: newId(), text: "Any news?" })).status).toBe(200);
+    expect(await followUps(w)).toHaveLength(2);
+  });
+
+  it("needs a submission id", async () => {
+    const { worker: w } = await due();
+    expect((await call(followUp.POST, w, { text: "Any news?" })).status).toBe(400);
+  });
+
+  it("records a planned follow-up only as the worker saw it, and shows the new one otherwise", async () => {
+    const { worker: w, manager: m } = await due();
+    const seen = await shown(w);
+    expect(seen.meetingIds).toContain("m-2027-01-12");
+    await call(booking.POST, m, { meetingIds: ["m-2027-01-12"], provider: "Example Agency", humanInterpreter: true });
+    const { status, body } = await call(followUp.POST, w, seen);
+    expect([status, body.error.code]).toEqual([409, "follow_up_changed"]);
+    expect(body.view.followUps[0].meetingIds).not.toContain("m-2027-01-12");
+    expect(await followUps(w)).toHaveLength(0);
+    const again = await shown(w);
+    expect((await call(followUp.POST, w, again)).status).toBe(200);
+    expect(await followUps(w)).toMatchObject([{ text: again.text, meetingIds: again.meetingIds, planned: true }]);
   });
 
   it.each([
-    ["planned", {}],
+    ["planned", null],
     ["own words", { text: "Any news?" }],
     ["own words for one meeting", { text: "Any news?", meetingIds: ["m-2027-01-12"] }],
-  ])("records nothing after a stop (%s)", async (_what, body) => {
+  ])("records nothing after a stop (%s)", async (_what, words) => {
     const { worker: w } = await due();
+    const body = words ? { submission: newId(), ...words } : await shown(w);
     const g = holdWrite((a) => a.data.includes('"follow_up"'));
     const late = call(followUp.POST, w, body);
     await g.arrived;
@@ -306,12 +357,16 @@ describe("R9 follow-ups", () => {
     expect((await call(followUp.POST, w, body)).status).toBe(409);
   });
 
-  it("records nothing from the manager about a meeting the worker stopped", async () => {
+  it("records only a booking from the manager about a meeting the worker stopped", async () => {
     const { worker: w, manager: m } = await due();
-    await call(stop.POST, w, { meetingIds: ["m-2027-01-12"] });
-    expect((await call(booking.POST, m, { meetingIds: ["m-2027-01-12"], provider: "Example Agency", humanInterpreter: true })).status).toBe(409);
-    expect((await call(reply.POST, m, { text: "Hello.", meetingIds: ["m-2027-01-12"] })).status).toBe(409);
+    const meetingIds = ["m-2027-01-12"];
+    await call(stop.POST, w, { meetingIds });
+    expect((await call(reply.POST, m, { text: "Hello.", meetingIds })).status).toBe(409);
+    expect((await call(promise.POST, m, { answerBy: "2027-01-08", meetingIds })).status).toBe(409);
     expect((await call(reply.POST, m, { text: "Hello." })).status).toBe(200);
+    expect((await call(booking.POST, m, { meetingIds, provider: "Example Agency", humanInterpreter: true })).status).toBe(200);
+    const { meetings } = (await call(worker.GET, w)).body;
+    expect(meetings.find((x: { id: string }) => x.id === meetingIds[0]).status).toBe("booked");
   });
 
   it("a change to the plan is news for an open page", async () => {
@@ -334,13 +389,14 @@ describe("R6 a date in the reply", () => {
 });
 
 describe("R17 daily limits", () => {
+  beforeEach(() => void vi.setSystemTime(new Date("2027-01-07T15:00:00Z"))); // their own day, because a full day is remembered
   it("hold when the first count is written last", async () => {
     vi.stubEnv("SIGNSPEAK_VISITOR_DAILY", "1");
     vi.stubEnv("SIGNSPEAK_DAILY", "1");
     const g = holdWrite((a) => a.path.startsWith("uses/"));
     const first = sendClip("2.2.2.2");
     await g.arrived;
-    vi.setSystemTime(new Date("2027-01-04T15:00:05Z"));
+    vi.setSystemTime(new Date("2027-01-07T15:00:05Z"));
     const second = await sendClip("2.2.2.2");
     g.open();
     expect([await first, second].filter((s) => s === 202).length).toBeLessThanOrEqual(1);
@@ -409,5 +465,271 @@ describe("R3 meetings that have passed", () => {
     vi.setSystemTime(new Date("2026-12-30T15:00:00Z"));
     const over = { ...series, weekdays: [2], firstDate: "2026-12-29", lastDate: "2027-01-01" };
     expect((await call(requests.POST, undefined, { ...request, series: over })).status).toBe(400);
+  });
+});
+
+describe("R7 nothing goes to Sign-Speak for a deleted request", () => {
+  it("a signed reply whose request is deleted while it is being counted", async () => {
+    const { worker: w, manager: m } = await make();
+    const id = await say(m, "Checking with HR.");
+    const g = holdWrite((a) => a.path.startsWith("uses/"));
+    const late = sign(w, id);
+    await g.arrived;
+    expect((await remove(w)).body.deletedAtSignSpeak).toBe(true);
+    g.open();
+    expect((await late).status).toBe(404);
+    expect(count("POST /sign/generations")).toBe(0);
+    expect(holding("Checking with HR")).toEqual([]);
+  });
+
+  it("a read-back whose request is deleted while the clip is being made", async () => {
+    const { worker: w, manager: m } = await make();
+    const id = await say(m, "Checking with HR.");
+    await sign(w, id);
+    const g = gate();
+    onCall = (c) => (c === "GET /sign/generations" ? g.hold() : undefined);
+    const late = check(w, id);
+    await g.arrived;
+    await remove(w);
+    g.open();
+    expect((await late).status).toBe(404);
+    expect(count("POST /files")).toBe(0);
+    expect(holding("a signed clip")).toEqual([]);
+  });
+
+  it("a read-back whose request is deleted while the finished clip is downloaded", async () => {
+    const { worker: w, manager: m } = await make();
+    const id = await say(m, "Checking with HR.");
+    await sign(w, id);
+    const g = gate();
+    onCall = (c) => (c === "GET clip" ? g.hold() : undefined);
+    const late = check(w, id);
+    await g.arrived;
+    await remove(w);
+    g.open();
+    expect((await late).status).toBe(404);
+    expect(count("POST /files")).toBe(0);
+  });
+
+  it("a signed reply that starts while the deletion is halfway", async () => {
+    const { worker: w, manager: m } = await make();
+    const id = await say(m, "Checking with HR.");
+    const counting = holdWrite((a) => a.path.startsWith("uses/"));
+    const late = sign(w, id);
+    await counting.arrived;
+    const halfway = gate();
+    control.before = (a) => (a.name === "list" && a.path.startsWith("requests/") ? halfway.hold() : undefined);
+    const removal = remove(w); // both links are stopped, and the files are still there
+    await halfway.arrived;
+    counting.open();
+    expect((await late).status).toBe(404);
+    halfway.open();
+    expect((await removal).status).toBe(200);
+    expect(count("POST /sign/generations")).toBe(0);
+    expect(requestFiles().length).toBeLessThanOrEqual(1);
+  });
+
+  it("a reading of an upload whose request is deleted while the file is being prepared", async () => {
+    const { worker: w, manager: m } = await make();
+    const id = await say(m, "Checking with HR.");
+    fileStatus = "processing";
+    await sign(w, id);
+    await check(w, id);
+    fileStatus = "ready";
+    const g = gate();
+    onCall = (c) => (c === "GET /files" ? g.hold() : undefined);
+    const late = check(w, id);
+    await g.arrived;
+    expect((await remove(w)).body.deletedAtSignSpeak).toBe(true);
+    g.open();
+    expect((await late).status).toBe(404);
+    expect(count("POST /sign/translations")).toBe(0);
+    expect(uploads.size).toBe(0);
+  }, 15_000);
+});
+
+describe("R12 every upload is remembered or deleted", () => {
+  const making = async () => {
+    const { worker: w, manager: m } = await make();
+    const id = await say(m, "Checking with HR.");
+    await sign(w, id);
+    return { w, id };
+  };
+  const noClips = (a: Action) => { if (a.path.endsWith("/clip") && a.name === "write") throw new Error("storage is away"); };
+
+  it("when the clip can't be saved", async () => {
+    const { w, id } = await making();
+    control.before = noClips;
+    expect((await check(w, id)).status).toBe(500);
+    control.before = null;
+    expect(uploads.size).toBe(0);
+    expect((await finish(w, id)).body.state).toBe("ready");
+    expect((await remove(w)).body.deletedAtSignSpeak).toBe(true);
+  });
+
+  it.each(["nothing can be written", "only the clip fails"])("when it can't be deleted at Sign-Speak either, and %s", async (what) => {
+    const { w, id } = await making();
+    onCall = (c) => { if (c === "DELETE /files") throw new Error("no answer"); };
+    control.before = (a) => {
+      if (what === "only the clip fails") return noClips(a);
+      if (count("POST /files") && ["write", "create", "swap"].includes(a.name)) throw new Error("storage is away");
+    };
+    expect((await check(w, id)).status).toBe(500);
+    control.before = null;
+    expect(uploads.size).toBe(1);
+    expect((await remove(w)).body.deletedAtSignSpeak).toBe(false);
+    expect((await remove(w)).body.deletedAtSignSpeak).toBe(false); // asking again doesn't make it true
+  }, 20_000);
+
+  it("when the reading that was sent can't be saved", async () => {
+    control.before = (a) => { if (a.data.includes('"fileId"')) throw new Error("storage is away"); };
+    expect(await sendClip("8.8.8.8")).toBe(500);
+    expect(uploads.size).toBe(0);
+  });
+
+  it("when the request is deleted while the upload is under way", async () => {
+    const { w, id } = await making();
+    const g = gate();
+    onCall = (c) => (c === "POST /files" ? g.hold() : undefined);
+    const late = check(w, id);
+    await g.arrived;
+    expect((await remove(w)).body.deletedAtSignSpeak).toBe(false); // it can't be known yet
+    g.open();
+    expect((await late).status).toBe(404);
+    expect(uploads.size).toBe(0);
+  });
+
+  it("when a finished clip's upload can't be deleted at first", async () => {
+    const { w, id } = await making();
+    onCall = (c) => { if (c === "DELETE /files") throw new Error("no answer"); };
+    expect((await finish(w, id)).body.state).toBe("ready");
+    expect((await remove(w)).body.deletedAtSignSpeak).toBe(false);
+  }, 20_000);
+});
+
+describe("R12 a private view is never given out after a deletion", () => {
+  const offer = async () => {
+    const { worker: w, manager: m } = await make();
+    const id = await say(m, "PRIVATE captions instead.", ["m-2027-01-05"]);
+    await call(booking.POST, m, { meetingIds: ["m-2027-01-07"], provider: "Example Agency", humanInterpreter: true });
+    return { w, m, id };
+  };
+  const sent = newId();
+  it.each<[string, (o: Awaited<ReturnType<typeof offer>>, bodyWaits: Promise<void>) => ReturnType<typeof call>]>([
+    ["a decision on an older offer", ({ w }, bodyWaits) => call(decision.POST, w, { meetingIds: ["m-2027-01-05"], accept: true, text: "Fine.", reply: newId() }, { bodyWaits })],
+    ["a decision", ({ w, id }, bodyWaits) => call(decision.POST, w, { meetingIds: ["m-2027-01-05"], accept: true, text: "Fine.", reply: id }, { bodyWaits })],
+    ["a follow-up sent again", ({ w }, bodyWaits) => call(followUp.POST, w, { submission: sent, text: "Any news?" }, { bodyWaits })],
+    ["a planned follow-up", ({ w }, bodyWaits) => call(followUp.POST, w, { submission: newId(), planned: true, text: "Old.", meetingIds: ["m-2027-01-05"] }, { bodyWaits })],
+    ["a plan", ({ w }, bodyWaits) => call(plan.POST, w, { afterWeekdays: 2 }, { bodyWaits })],
+    ["a stop", ({ w }, bodyWaits) => call(stop.POST, w, {}, { bodyWaits })],
+    ["a reply", ({ m }, bodyWaits) => call(reply.POST, m, { text: "Hello." }, { bodyWaits })],
+    ["a booking", ({ m }, bodyWaits) => call(booking.POST, m, { meetingIds: ["m-2027-01-05"], provider: "Example", humanInterpreter: true }, { bodyWaits })],
+    ["a cancellation", ({ m }, bodyWaits) => call(cancel.POST, m, { meetingIds: ["m-2027-01-07"], text: "Cancelled." }, { bodyWaits })],
+    ["a promise", ({ m }, bodyWaits) => call(promise.POST, m, { meetingIds: ["m-2027-01-05"], answerBy: "2027-01-05" }, { bodyWaits })],
+  ])("when the words of %s arrive late", async (_what, post) => {
+    const links = await offer();
+    await call(followUp.POST, links.w, { submission: sent, text: "Any news?" });
+    const g = gate();
+    const late = post(links, g.hold());
+    await new Promise((done) => setTimeout(done, 20)); // the route has read what it reads before the words arrive
+    expect((await remove(links.w)).status).toBe(200);
+    g.open();
+    const { status, body } = await late;
+    expect(status).toBe(404);
+    expect(JSON.stringify(body)).not.toContain("PRIVATE");
+  });
+
+  it("when a decision is refused just after the deletion", async () => {
+    const { w } = await offer();
+    const { reading } = await (await postClip("8.8.8.8")).json();
+    await call(readings.GET, reading);
+    const g = gate();
+    control.before = (a) => (a.name === "read" && a.path.startsWith("readings/") ? g.hold() : undefined);
+    const late = call(decision.POST, w, { meetingIds: ["m-2027-01-05"], accept: true, text: "Fine.", reply: newId(), reading });
+    await g.arrived;
+    control.before = null;
+    await remove(w);
+    g.open();
+    const { status, body } = await late;
+    expect(status).toBe(404);
+    expect(JSON.stringify(body)).not.toContain("PRIVATE");
+  });
+});
+
+describe("R7 steps that finish out of order", () => {
+  it("an older check can't undo a finished clip", async () => {
+    const { worker: w, manager: m } = await make();
+    const id = await say(m, "Checking with HR.");
+    fileStatus = "processing";
+    await sign(w, id);
+    await check(w, id);
+    fileStatus = "ready";
+    const g = gate();
+    let held = false;
+    onCall = (c) => { if (c === "POST /sign/translations" && !held) { held = true; return g.hold(); } };
+    const older = check(w, id);
+    await g.arrived;
+    expect((await finish(w, id)).body.state).toBe("ready");
+    g.open();
+    expect((await older).body.state).toBe("ready");
+    expect((await check(w, id)).body.state).toBe("ready");
+    expect((await call(signedVideo.GET, w, undefined, { query: `?reply=${id}` })).status).toBe(200);
+  }, 15_000);
+
+  it("nothing starts later when the daily limit refused it", async () => {
+    const { worker: w, manager: m } = await make();
+    const id = await say(m, "Checking with HR.");
+    vi.setSystemTime(new Date("2027-01-05T15:00:00Z")); // its own day, because a full day is remembered
+    vi.stubEnv("SIGNSPEAK_DAILY", "0");
+    control.before = (a) => { if (a.name === "remove" && a.path.endsWith("/job")) throw new Error("storage is away"); };
+    expect((await sign(w, id)).status).toBe(500);
+    control.before = null;
+    vi.setSystemTime(new Date("2027-01-05T15:01:01Z"));
+    expect((await check(w, id)).body.state).toBe("failed");
+    expect(count("POST /sign/generations")).toBe(0);
+    expect((await sign(w, id)).status).toBe(429);
+    expect(count("POST /sign/generations")).toBe(0);
+  });
+
+  it("a counted one that was interrupted starts once", async () => {
+    const { worker: w, manager: m } = await make();
+    const id = await say(m, "Checking with HR.");
+    onCall = (c) => { if (c === "POST /sign/generations") control.before = (a) => { if (a.name === "swap") throw new Error("storage is away"); }; };
+    expect((await sign(w, id)).status).toBe(500);
+    onCall = control.before = null;
+    vi.setSystemTime(new Date("2027-01-04T15:01:01Z"));
+    await Promise.all([check(w, id), check(w, id)]);
+    expect(count("POST /sign/generations")).toBe(2);
+    expect((await finish(w, id)).body.state).toBe("ready");
+  });
+});
+
+describe("R12 how long a request is kept", () => {
+  it("every file of a request stays until 14 days after the last meeting", async () => {
+    const { reading } = await (await postClip("8.8.8.8")).json();
+    await call(readings.GET, reading);
+    const { worker: w, manager: m } = (await call(requests.POST, reading, { ...request, shareVideo: true })).body;
+    const id = await say(m, "Checking with HR.");
+    await sign(w, id);
+    expect((await finish(w, id)).body.state).toBe("ready");
+    const kept = [...control.days].filter(([path]) => /^(requests|links)\//.test(path));
+    expect(kept.length).toBeGreaterThanOrEqual(6);
+    for (const [path, days] of kept) expect([path, days]).toEqual([path, 38]); // January 4 to February 11
+  });
+
+  it("refuses a last meeting too far ahead for that", async () => {
+    const until = (lastDate: string) => call(requests.POST, undefined, { ...request, series: { ...series, weekdays: [2], firstDate: lastDate, lastDate } });
+    expect((await until("2028-12-19")).status).toBe(201); // a Tuesday, 715 days ahead
+    expect((await until("2028-12-26")).status).toBe(400);
+  });
+});
+
+describe("R13 the words, the name and the place together", () => {
+  const at = (name: string, place: string, text: string) => call(requests.POST, undefined, { ...request, series: { ...series, name, place }, lines: [{ start: 0, end: 4, text }] });
+  it("stops for a person's own care, whichever part says so", async () => {
+    expect((await at("Treatment planning", "City Hospital", "I need an interpreter to discuss my medication with my medical team.")).status).toBe(422);
+    expect((await at("Weekly check-in", "City Hospital", "Please book an interpreter.")).status).toBe(422); // only the place says it
+    expect((await at("My first appointment", "Room 4", "It is at the clinic on Main Street.")).status).toBe(422); // only both together
+    expect((await at("Weekly staff meeting", "City Hospital", "Please book an interpreter for our team.")).status).toBe(201);
   });
 });

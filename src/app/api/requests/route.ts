@@ -5,7 +5,8 @@ import type { Setting } from "../../../lib/types.ts";
 import { dropJob, refuseBlocked } from "../../../server/clips.ts";
 import { countUse, hash, jsonBody, newToken, Problem, reply, route, tokenHash } from "../../../server/http.ts";
 import { linesOf, mustBeTrue, seriesOf } from "../../../server/input.ts";
-import { readingFolder, requestFolder, store, type StoredRequest } from "../../../server/store.ts";
+import { mostDays } from "../../../server/files.ts";
+import { daysUntil, lastDayOf, readingFolder, requestFolder, store, type StoredRequest } from "../../../server/store.ts";
 
 export const maxDuration = 50;
 
@@ -24,6 +25,7 @@ export const POST = route(async (request) => {
   refuseBlocked(series.name, series.place, words);
   const at = new Date().toISOString();
   if (meetings.at(-1)!.date < dayAt(at, body.timeZone)) throw new Problem(400, "check_input", "All of these meetings are in the past.");
+  if (daysUntil(lastDayOf({ meetings })) > mostDays) throw new Problem(400, "check_input", "The last meeting is too far ahead. Pick a last date within the next 23 months.");
   const questions = conflicts(words, series);
   if (questions.length && body.datesChecked !== true) {
     throw new Problem(409, "check_dates", "The words and the typed dates or times differ.", { questions });
@@ -50,7 +52,7 @@ export const POST = route(async (request) => {
     video: clip ? reading!.type : share && body.sample === true ? "sample" : "none",
     first: { id: randomUUID(), at, meetingIds: meetings.map((m) => m.id), type: "request", by: "worker", text: words, signed: !!reading || body.sample === true },
   };
-  if (clip) await store().putVideo(requestFolder(id), clip);
+  if (clip) await store().putVideo(requestFolder(id), clip, lastDayOf(saved));
   await store().createRequest(saved);
   if (reading) await dropJob(reading); // the raw reading and the unshared clip go now
   return reply({ worker, manager }, 201);

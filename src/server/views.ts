@@ -4,7 +4,7 @@ import { followUpText, nextFollowUp } from "../lib/follow-up.ts";
 import { countsOf, statusOf, wentAheadWithout } from "../lib/record.ts";
 import type { Meeting, RecordEvent } from "../lib/types.ts";
 import { signedView } from "./clips.ts";
-import { Problem, switches } from "./http.ts";
+import { gone, Problem, stillThere, switches } from "./http.ts";
 import { store, type Entry, type Loaded, type StoredRequest } from "./store.ts";
 
 export const sampleVideo = "/samples/request.mp4";
@@ -88,16 +88,25 @@ export function managerView({ saved, events, version }: Loaded) {
 }
 
 const mostEntries = 400;
-export const gone = () => new Problem(404, "no_such_link", "This link doesn't work. It may have been deleted.");
 
 // The one way to change a request. "decide" checks the current state and says what to add, or throws a Problem.
 // If anything arrived in between, it decides again on the new state. So a check still holds at the moment of writing.
 export async function change(id: string, all: Loaded, decide: (all: Loaded) => Entry | null): Promise<Loaded> {
   for (let tries = 0; tries < 20; tries++) {
-    const entry = decide(all);
-    if (!entry) return all;
+    let entry: Entry | null = null;
+    let problem: unknown;
+    try {
+      entry = decide(all);
+    } catch (error) {
+      problem = error;
+    }
+    if (!entry) {
+      await stillThere(id); // a refusal can carry the view, so it isn't given out after a deletion either
+      if (problem) throw problem;
+      return all;
+    }
     if (all.version >= mostEntries) throw new Problem(429, "record_full", "This request has reached its limit of entries.");
-    const result = await store().append(id, all.version + 1, entry);
+    const result = await store().append(all.saved, all.version + 1, entry);
     if (result === "gone") throw gone();
     if (result === "saved") return { ...all, version: all.version + 1, events: [...all.events, ...(entry.events ?? [])], plan: entry.plan ?? all.plan };
     const now = await store().load(id);
@@ -107,7 +116,7 @@ export async function change(id: string, all: Loaded, decide: (all: Loaded) => E
   throw new Problem(409, "busy", "Many changes arrived at once. Please try again.");
 }
 
-// The worker stopped asking about these, so nothing more is recorded for them.
+// The worker stopped asking about these, so nothing but a booking is recorded for them.
 export function refuseStopped({ events }: Loaded, ids: string[]) {
   if (ids.some((id) => statusOf(id, events) === "stopped")) throw new Problem(409, "stopped", "The person who asked has stopped asking about this meeting.");
 }

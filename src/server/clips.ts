@@ -23,54 +23,84 @@ export function videoType(bytes: Buffer): signSpeak.Clip["type"] | null {
 export async function forgetUpload(fileId: string | undefined): Promise<boolean> {
   if (!fileId) return true;
   if (await signSpeak.deleteFile(fileId)) return true;
-  await store().putJob({ id: `readings/cleanup-${randomUUID()}`, kind: "cleanup", type: "video/mp4", createdAt: new Date().toISOString(), state: "failed", key: "", fileId });
+  await store().createJob({ id: `readings/cleanup-${randomUUID()}`, kind: "cleanup", type: "video/mp4", createdAt: new Date().toISOString(), state: "failed", key: "", fileId });
   return false;
 }
 
-// Removes a reading. The mark stops a check that is still running from putting the words back.
+// Removes a job, its clip and its upload. Stopping it first keeps a check that is still running from putting anything back.
+// False when an upload may still be at Sign-Speak.
 export async function dropJob(job: Job): Promise<boolean> {
-  if (job.kind === "reading") await store().claim(`${job.id}/dropped`);
-  const gone = await forgetUpload(job.fileId);
+  const last = (await store().stopJob(job.id)) ?? job;
+  const gone = await forgetUpload(last.fileId);
   await store().deleteVideo(job.id);
   await store().deleteJob(job.id);
-  return gone;
+  return gone && !last.maybeLeft;
 }
 
-const stillWanted = async (job: Job) =>
-  job.kind === "signed" ? (await store().getRequest(job.id.split("/")[1])) !== null : !(await store().isClaimed(`${job.id}/dropped`));
+// Another check was faster, or the request or reading was deleted. Nothing is saved, and the current state counts.
+class Overtaken extends Error {}
+const deleted = (job: Job): Job => ({ id: job.id, kind: job.kind, type: job.type, createdAt: job.createdAt, key: "", state: "failed", message: "This was deleted." });
+const now = async (job: Job) => (await store().getJob(job.id)) ?? deleted(job);
 
-// Saves a job, then checks that nobody deleted what it belongs to. If they did, clears the job, its clip and its upload.
-async function keep(job: Job): Promise<Job> {
-  await store().putJob(job);
-  return clearIfUnwanted(job);
+// Every change to a job goes through one of these two. Both replace only the exact state the change was decided on.
+async function note(from: Job, step: Partial<Job>): Promise<Job> {
+  const job = await store().moveJob(from, { ...from, ...step });
+  if (!job) throw new Overtaken();
+  return job;
 }
-async function clearIfUnwanted(job: Job): Promise<Job> {
-  if (await stillWanted(job)) return job;
-  await dropJob(job);
-  return { ...job, state: "failed", fileId: undefined, lines: undefined, message: "This was deleted." };
+const save = async (from: Job, to: Job): Promise<Job> => (await store().moveJob(from, to)) ?? now(from);
+
+const stillWanted = async (job: Job) => (job.kind === "signed" ? store().getRequest(job.id.split("/")[1]) : store().getJob(job.id)).then((found) => found !== null);
+
+// The one way anything is sent to Sign-Speak. The caller has just noted the step on the job, so a deletion can see it.
+// The last thing before sending is a look at whether the request or reading was deleted.
+async function send<T>(noted: Job, run: () => Promise<T>): Promise<T> {
+  if (await stillWanted(noted)) return run();
+  await dropJob(noted);
+  throw new Overtaken();
+}
+
+// Uploads a clip and keeps our own copy. Whatever fails after that, the upload is saved in the job or deleted again.
+async function uploadClip(from: Job, step: Partial<Job>, clipOf: () => Promise<signSpeak.Clip>): Promise<Job> {
+  const sending = await note(from, { ...step, maybeLeft: true });
+  let sent = false;
+  let fileId: string | undefined;
+  try {
+    const clip = await clipOf();
+    fileId = await send(sending, () => ((sent = true), signSpeak.upload(clip)));
+    await store().putVideo(from.id, clip.bytes, from.until);
+    return await note(sending, { state: "uploaded", fileId, jobId: undefined, key: randomUUID(), since: undefined, maybeLeft: from.maybeLeft });
+  } catch (error) {
+    const current = await store().getJob(from.id).catch(() => null);
+    if (fileId && current?.fileId === fileId) return current; // it was saved, only the answer was lost
+    const refused = error instanceof signSpeak.SignSpeakError && error.status >= 400 && error.status < 500;
+    const gone = fileId ? await forgetUpload(fileId).catch(() => false) : !sent || refused;
+    // If even this can't be saved, the note from before stays, and a deletion says it isn't sure.
+    await store().moveJob(sending, { ...sending, since: undefined, maybeLeft: from.maybeLeft || !gone }).catch(() => null);
+    if (error instanceof Overtaken && fileId && !(await stillWanted(from))) await store().deleteVideo(from.id);
+    throw error;
+  }
 }
 
 // Clears readings nobody finished within an hour, and uploads that could not be deleted before.
 export async function tidy() {
-  const old = (await store().listReadings()).filter((job) => job.kind === "cleanup" || (job.kind === "reading" && Date.now() - Date.parse(job.createdAt) > hour));
+  const old = (await store().listReadings()).filter((job) => job.dropped || job.kind === "cleanup" || Date.now() - Date.parse(job.createdAt) > hour);
   for (const job of old.slice(0, 3)) await dropJob(job);
 }
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-// Uploads a clip and starts the reading as soon as it is ready. A slow one is picked up on the next check.
-async function uploadAndRead(job: Job, clip: signSpeak.Clip): Promise<Job> {
-  const fileId = await signSpeak.upload(clip);
-  let next: Job = { ...job, state: "uploaded", fileId, jobId: undefined, key: randomUUID() };
+// Starts the reading as soon as the upload is ready. A slow one is picked up on the next check.
+async function readSoon(job: Job): Promise<Job> {
   try {
-    for (let i = 0; i < 4 && next.state === "uploaded"; i++) {
+    for (let i = 0; i < 4 && job.state === "uploaded"; i++) {
       await wait(1000);
-      next = await readWhenReady(next);
+      job = await readWhenReady(job);
     }
+    return job;
   } catch {
-    // The upload is safe, and the next check tries again with the same key.
+    return now(job); // the upload is saved, and the next check tries again with the same key
   }
-  return next;
 }
 
 async function readWhenReady(job: Job): Promise<Job> {
@@ -78,94 +108,99 @@ async function readWhenReady(job: Job): Promise<Job> {
   if (file.state === "rejected") return fail(job, "Sign-Speak could not open this clip. Try again, or type instead.");
   if (file.state === "processing") return job;
   if (file.seconds && file.seconds > mostSeconds + 1) return fail(job, tooLong);
-  return { ...job, state: "reading", jobId: await signSpeak.startReading(job.fileId!, job.key) };
+  const noted = await note(job, {});
+  const jobId = await send(noted, () => signSpeak.startReading(job.fileId!, job.key)); // the same key, so two checks start one reading
+  return save(noted, { ...noted, state: "reading", jobId });
 }
 
+// Keeps the id of an upload that could not be deleted, so a deletion of the request tries again.
+const withoutUpload = async (job: Job): Promise<Job> => ({ ...job, fileId: (await forgetUpload(job.fileId)) ? undefined : job.fileId });
+
 async function fail(job: Job, message: string): Promise<Job> {
-  await forgetUpload(job.fileId);
-  await store().deleteVideo(job.id);
-  return { ...job, state: "failed", fileId: undefined, message };
+  const saved = await save(job, { ...(await withoutUpload(job)), state: "failed", message });
+  if (saved.state === "failed") await store().deleteVideo(job.id);
+  return saved;
 }
 
 export async function startReading(id: string, clip: signSpeak.Clip): Promise<Job> {
-  const job = await uploadAndRead({ id, kind: "reading", type: clip.type, createdAt: new Date().toISOString(), state: "uploaded", key: "" }, clip);
-  await store().putJob(job);
-  if (job.state !== "failed") await store().putVideo(id, clip.bytes);
-  return job;
+  const job: Job = { id, kind: "reading", type: clip.type, createdAt: new Date().toISOString(), state: "starting", key: "" };
+  await store().createJob(job);
+  try {
+    return await readSoon(await uploadClip(job, {}, async () => clip));
+  } catch (error) {
+    await dropJob(job).catch(() => {}); // nobody has the token for it yet. What can't be removed now is tidied later
+    throw error;
+  }
 }
 
 const gaveUp = 60_000; // longer than any request may run, so a step this old has stopped
 
 // The job is created before anything is started, so two tabs share it. Its key makes a repeated start the same one at Sign-Speak.
-export function newSigned(id: string, text: string): Job {
-  return { id, kind: "signed", type: "video/mp4", createdAt: new Date().toISOString(), state: "starting", key: randomUUID(), text };
+export function newSigned(id: string, text: string, until: string): Job {
+  return { id, kind: "signed", type: "video/mp4", createdAt: new Date().toISOString(), state: "starting", key: randomUUID(), text, until };
 }
 
-export async function beginSigning(job: Job): Promise<Job> {
+// Only for a job that was counted against today's limit.
+async function begin(job: Job): Promise<Job> {
+  const noted = await note(job, { counted: true, createdAt: new Date().toISOString() });
   let jobId: string;
   try {
-    jobId = await signSpeak.startSigning(job.text!, job.key);
+    jobId = await send(noted, () => signSpeak.startSigning(job.text!, job.key));
   } catch (error) {
-    await keep({ ...job, state: "failed", message: "The signed version could not be made. The written reply is still here." });
+    if (!(error instanceof Overtaken)) await save(noted, { ...noted, state: "failed", message: notMade });
     throw error;
   }
-  return keep({ ...job, state: "making", jobId });
+  return save(noted, { ...noted, state: "making", jobId });
 }
-
-// Finished clips are downloaded, uploaded again and read back by one server only.
-async function claimReadBack(job: Job): Promise<string | "busy" | "spent"> {
-  for (let n = 1; n <= 3; n++) {
-    const path = `${job.id}/read-back-${n}`;
-    const { mine, at } = await store().claim(path);
-    if (mine) return path;
-    if (Date.now() - at < gaveUp) return "busy";
-  }
-  return "spent";
-}
+export const beginSigning = (job: Job) =>
+  begin(job).catch((error) => { if (error instanceof Overtaken) return now(job); throw error; });
 
 // Moves a job one step on, so no request waits long. The page asks again every few seconds.
 export async function advance(job: Job): Promise<Job> {
-  if (job.state === "starting") return Date.now() - Date.parse(job.createdAt) > gaveUp ? beginSigning(job) : job;
+  try {
+    return await step(job);
+  } catch (error) {
+    const current = await now(job);
+    if (error instanceof Overtaken || current.state !== job.state) return current; // another check got further
+    throw error;
+  }
+}
+
+async function step(job: Job): Promise<Job> {
+  const running = (since: string) => Date.now() - Date.parse(since) < gaveUp;
+  if (job.state === "starting") {
+    if (job.kind === "reading" || running(job.createdAt)) return job;
+    return job.counted ? begin(job) : fail(job, notMade); // without a count it never started, and it never will
+  }
   if (job.state === "making") {
+    // The finished clip is downloaded, uploaded again and read back by one server only.
+    if (job.since && running(job.since)) return job;
     const signing = await signSpeak.signingState(job.jobId!);
-    if (signing.state === "failed") return keep(await fail(job, "The signed version could not be made. The written reply is still here."));
+    if (signing.state === "failed") return fail(job, notMade);
     if (signing.state === "working") return job;
-    const claim = await claimReadBack(job);
-    if (claim === "busy") return job;
-    if (claim === "spent") return keep(await fail(job, notChecked));
-    let next: Job;
-    try {
-      // The finished clip can't be read back from its own file, so it is downloaded and uploaded again.
-      const clip = await signSpeak.download(signing.url);
-      next = await uploadAndRead(job, clip);
-      if (next.state !== "failed") await store().putVideo(job.id, clip.bytes);
-    } catch (error) {
-      await store().release(claim);
-      await clearIfUnwanted(job);
-      throw error;
-    }
-    return keep(next);
+    const tries = (job.tries ?? 0) + 1;
+    if (tries > 3) return fail(job, notChecked);
+    return readSoon(await uploadClip(job, { since: new Date().toISOString(), tries }, () => signSpeak.download(signing.url)));
   }
-  if (job.state === "uploaded") {
-    const next = await readWhenReady(job); // the same key, so two checks start one reading
-    return next === job ? job : keep(next);
-  }
+  if (job.state === "uploaded") return readWhenReady(job);
   if (job.state === "reading") {
     const reading = await signSpeak.readingState(job.jobId!);
     if (reading.state === "working") return job;
-    if (reading.state === "failed" && job.kind === "signed") return keep(await fail(job, notChecked));
-    if (reading.state === "failed" || (job.kind === "reading" && !hasWords(reading.text))) return keep(await fail(job, "No signing could be read in this clip. Try again, or type instead."));
-    await forgetUpload(job.fileId); // read, so the upload is no longer needed
-    if (job.kind === "reading") return keep({ ...job, state: "done", fileId: undefined, lines: reading.lines });
+    if (reading.state === "failed" && job.kind === "signed") return fail(job, notChecked);
+    if (reading.state === "failed" || (job.kind === "reading" && !hasWords(reading.text))) return fail(job, "No signing could be read in this clip. Try again, or type instead.");
+    const read = await withoutUpload(job); // read, so the upload is no longer needed
+    if (job.kind === "reading") return save(job, { ...read, state: "done", lines: reading.lines });
     const check = factsMatch(job.text!, reading.text);
     // An empty read-back says nothing about the clip, so the clip stays hidden.
     const ok = check.ok && hasWords(reading.text);
-    if (!ok) await store().deleteVideo(job.id);
-    return keep({ ...job, state: ok ? "done" : "held", fileId: undefined, missing: check.missing, added: check.added });
+    const saved = await save(job, { ...read, state: ok ? "done" : "held", missing: check.missing, added: check.added });
+    if (saved.state === "held") await store().deleteVideo(job.id);
+    return saved;
   }
   return job;
 }
 
+const notMade = "The signed version could not be made. The written reply is still here.";
 const notChecked = "The signed version could not be checked, so it isn't shown. The written reply is still here.";
 const hasWords = (text: string) => /[\p{L}\p{N}]/u.test(text);
 

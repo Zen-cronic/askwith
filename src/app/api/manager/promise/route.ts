@@ -4,8 +4,8 @@ import { change, managerView, openMeetings, refuseStopped, stamp, todayFor } fro
 
 // A date the manager confirms they will answer by. It can't be after the meeting it is about.
 export const POST = route(async (request) => {
-  const all = await open(request, "manager");
   const body = await jsonBody(request);
+  const all = await open(request, "manager");
   const answerBy = day(body.answerBy, "The date");
   if (answerBy < todayFor(all.saved)) throw new Problem(400, "check_input", "Pick today or a later date.");
   return reply(managerView(await change(all.saved.id, all, (now) => {

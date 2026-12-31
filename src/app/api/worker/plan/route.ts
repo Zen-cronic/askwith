@@ -6,8 +6,8 @@ import { change, workerView } from "../../../../server/views.ts";
 
 // The worker approves the plan once: how many weekdays to wait, and the opening words.
 export const POST = route(async (request) => {
-  const all = await open(request, "worker");
   const body = await jsonBody(request);
+  const all = await open(request, "worker");
   const afterWeekdays = Number(body.afterWeekdays ?? 2);
   if (!Number.isInteger(afterWeekdays) || afterWeekdays < 1 || afterWeekdays > 10) throw new Problem(400, "check_input", "Pick between 1 and 10 weekdays.");
   const words = body.words === undefined || body.words === "" ? undefined : text(body.words, "The message", 500);

@@ -1,7 +1,6 @@
 import { advance, beginSigning, mostSigned, mostTries, newSigned, signedJob, signedView } from "../../../../server/clips.ts";
-import { countUse, open, openRequest, Problem, reply, route, switches } from "../../../../server/http.ts";
-import { signedFolder, store } from "../../../../server/store.ts";
-import { gone } from "../../../../server/views.ts";
+import { countUse, open, openRequest, Problem, reply, route, stillThere, switches } from "../../../../server/http.ts";
+import { lastDayOf, signedFolder, store } from "../../../../server/store.ts";
 
 export const maxDuration = 50;
 
@@ -24,7 +23,7 @@ export const POST = route(async (request) => {
   if (tries.length >= mostTries) return reply(signedView(last!));
   if ([...said.text].length > mostSigned) throw new Problem(422, "too_long", `Only replies up to ${mostSigned} characters are signed. The written reply is still here.`);
 
-  const job = newSigned(signedFolder(saved.id, id, tries.length + 1), said.text);
+  const job = newSigned(signedFolder(saved.id, id, tries.length + 1), said.text, lastDayOf(saved));
   if (!(await store().createJob(job))) return reply({ state: "making" }, 202); // another tab was first
   try {
     await countUse(request, "signed");
@@ -33,7 +32,7 @@ export const POST = route(async (request) => {
     throw error;
   }
   const started = await beginSigning(job);
-  if (started.state === "failed") throw gone(); // deleted while it was starting
+  await stillThere(saved.id);
   return reply(signedView(started), 202);
 });
 
@@ -43,5 +42,7 @@ export const GET = route(async (request) => {
   const saved = await openRequest(request, "worker");
   const job = await signedJob(saved.id, id);
   if (!job) throw new Problem(404, "not_started", "There is no signed version yet.");
-  return reply(signedView(await advance(job)));
+  const moved = await advance(job);
+  await stillThere(saved.id);
+  return reply(signedView(moved));
 });

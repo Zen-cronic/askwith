@@ -4,8 +4,8 @@ import { change, openMeetings, stamp, workerView } from "../../../../server/view
 
 // Stops asking about these meetings, or about all that are still open. A booked meeting has nothing to stop.
 export const POST = route(async (request) => {
-  const all = await open(request, "worker");
   const body = await jsonBody(request);
+  const all = await open(request, "worker");
   return reply(workerView(await change(all.saved.id, all, ({ saved, events }) => {
     const asking = openMeetings(saved, events).map((m) => m.id);
     const ids = body.meetingIds === undefined ? asking : meetingIds(body.meetingIds, saved.meetings).filter((id) => asking.includes(id));

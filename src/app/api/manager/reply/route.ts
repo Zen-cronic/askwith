@@ -8,8 +8,8 @@ import { change, managerView, openMeetings, refuseStopped, stamp, todayFor } fro
 
 // Takes a typed reply and asks one question back. Whatever it says, it never books anything.
 export const POST = route(async (request) => {
-  const all = await open(request, "manager");
   const body = await jsonBody(request);
+  const all = await open(request, "manager");
   const words = text(body.text, "Your reply", 2000);
   const reading = readReply(words);
   let about: Meeting | undefined;

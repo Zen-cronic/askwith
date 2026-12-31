@@ -32,7 +32,7 @@ export type RecordEvent =
   | (Base & { type: "booking_cancelled"; by: "manager"; text: string })
   | (Base & { type: "promise"; by: "manager"; answerBy: string })
   | (Base & { type: "decision"; by: "worker"; accept: boolean; text: string; signed: boolean; replyId?: string })
-  | (Base & { type: "follow_up"; by: "worker"; text: string; planned: boolean })
+  | (Base & { type: "follow_up"; by: "worker"; text: string; planned: boolean; submission?: string })
   | (Base & { type: "stopped"; by: "worker" });
 
 export type MeetingStatus = "asked" | "still_asking" | "your_decision" | "agreed_other" | "booked" | "stopped";

@@ -9,8 +9,8 @@ export const maxDuration = 50;
 
 // The worker answers one offer: take it for these meetings, or keep asking. Only the worker's link can do this.
 export const POST = route(async (request) => {
-  const all = await open(request, "worker");
   const body = await jsonBody(request);
+  const all = await open(request, "worker");
   const accept = yesOrNo(body.accept, "The decision");
   const replyId = text(body.reply, "The offer you are answering", 60);
   const words = text(body.text, "Your answer", 2000);

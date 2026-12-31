@@ -1,7 +1,7 @@
 import { forgetUpload } from "../../../server/clips.ts";
-import { open, reply, route, tokenHash, unchanged } from "../../../server/http.ts";
+import { gone, open, reply, route, tokenHash, unchanged } from "../../../server/http.ts";
 import { store } from "../../../server/store.ts";
-import { gone, workerView } from "../../../server/views.ts";
+import { workerView } from "../../../server/views.ts";
 
 export const maxDuration = 50;
 
@@ -12,10 +12,8 @@ export const GET = route(async (request) => {
 
 // Deletes the request, the video, the record and both links, and any upload still at Sign-Speak. Ask again if it was interrupted.
 export const DELETE = route(async (request) => {
-  let deletedAtSignSpeak = true;
-  const found = await store().deleteAll(tokenHash(request), async (jobs) => {
-    deletedAtSignSpeak = (await Promise.all(jobs.map((job) => forgetUpload(job.fileId)))).every(Boolean);
-  });
-  if (!found) throw gone();
-  return reply({ deleted: true, deletedAtSignSpeak });
+  const done = await store().deleteAll(tokenHash(request), async (jobs) =>
+    (await Promise.all(jobs.map(async (job) => (await forgetUpload(job.fileId)) && !job.maybeLeft))).every(Boolean));
+  if (!done) throw gone();
+  return reply({ deleted: true, deletedAtSignSpeak: done.allGone });
 });
