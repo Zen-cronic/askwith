@@ -1,0 +1,9 @@
+import { file, openRequest, Problem, route } from "@/server/http";
+import { requestFolder, store } from "@/server/store";
+
+export const GET = route(async (request) => {
+  const { id, video: type } = await openRequest(request, "worker");
+  const video = type.startsWith("video/") ? await store().getVideo(requestFolder(id)) : null;
+  if (!video) throw new Problem(404, "no_video", "There is no video.");
+  return file(video, type);
+});
