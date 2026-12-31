@@ -160,6 +160,7 @@ export function Composer(props: Props) {
   const [lines, setLines] = useState<api.Line[]>(blank);
   const [fold, setFold] = useState(false);
   const [active, setActive] = useState(-1);
+  const [part, setPart] = useState<{ start: number; end: number }>();
   const [share, setShare] = useState(false);
   const [adult, setAdult] = useState(false);
   const [agree, setAgree] = useState(false);
@@ -247,6 +248,7 @@ export function Composer(props: Props) {
     setError(why);
     setShare(false);
     setClip(undefined);
+    setPart(undefined);
     setLines(blank);
     setChecked(false);
     setPrivateSample(false);
@@ -487,29 +489,37 @@ export function Composer(props: Props) {
                       label="Your signing"
                       lines={lines}
                       onLine={setActive}
+                      part={part}
                       generated={localSample}
                       autoPlay={!localSample}
                     />
                   )}
                   <div className="lines" ref={editor}>
                     {lines.map((line, i) => (
-                      <label key={i} data-current={i === active}>
-                        {clip
-                          ? "English line " + (i + 1)
-                          : decision
-                            ? "Your answer"
-                            : "Your request to the " + role.recipient}
-                        <textarea
-                          disabled={saving}
-                          rows={clip ? 2 : 4}
-                          maxLength={decision ? 2000 : 500}
-                          value={line.text}
-                          onChange={(e) => {
-                            setChecked(false);
-                            setLines(lines.map((l, n) => (n === i ? { ...l, text: e.target.value } : l)));
-                          }}
-                        />
-                      </label>
+                      <div className="line" key={i}>
+                        <label data-current={i === active}>
+                          {clip
+                            ? "English line " + (i + 1)
+                            : decision
+                              ? "Your answer"
+                              : "Your request to the " + role.recipient}
+                          <textarea
+                            disabled={saving}
+                            rows={clip ? 2 : 4}
+                            maxLength={decision ? 2000 : 500}
+                            value={line.text}
+                            onChange={(e) => {
+                              setChecked(false);
+                              setLines(lines.map((l, n) => (n === i ? { ...l, text: e.target.value } : l)));
+                            }}
+                          />
+                        </label>
+                        {clip && lines.length > 1 && line.end > line.start && (
+                          <button type="button" onClick={() => setPart({ start: line.start, end: line.end })}>
+                            Watch line {i + 1}
+                          </button>
+                        )}
+                      </div>
                     ))}
                   </div>
                   {localSample && text !== sample.readBack && <small>IRIS 5 returned: {sample.readBack}</small>}

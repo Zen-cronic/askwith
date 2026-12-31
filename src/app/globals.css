@@ -1210,6 +1210,24 @@ dialog:has(.compose-body .facts) {
   padding: 6px;
   margin: -6px;
 }
+.line {
+  position: relative;
+}
+.line:has(> button) label {
+  line-height: 30px;
+}
+.line textarea {
+  line-height: 1.4;
+  margin-top: 4px;
+}
+.line > button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-height: 30px;
+  padding: 2px 12px;
+  font-size: 14px;
+}
 .lines label[data-current="true"] textarea {
   background: var(--waiting);
   border-color: var(--ink);

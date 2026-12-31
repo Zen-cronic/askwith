@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { lineAt } from "@/lib/captions";
 import { startCamera, type Line } from "./api";
 
 export const generatedLabel = "Computer-made signing. It may be wrong.";
@@ -13,6 +14,7 @@ export function Player({
   label,
   lines,
   onLine,
+  part,
   autoPlay,
   fallback,
 }: {
@@ -21,6 +23,8 @@ export function Player({
   label: string;
   lines?: Line[];
   onLine?: (index: number) => void;
+  // Plays from start to end, then pauses. A new object plays it again.
+  part?: { start: number; end: number };
   autoPlay?: boolean;
   fallback?: string;
 }) {
@@ -32,6 +36,7 @@ export function Player({
   const [ended, setEnded] = useState(false);
   const [duration, setDuration] = useState(0);
   const [position, setPosition] = useState(0);
+  const stopAt = useRef<number>(undefined);
   const showCaptions = !!lines?.length && !onLine;
   useEffect(() => {
     const el = ref.current!;
@@ -47,12 +52,26 @@ export function Player({
   }, [source]);
 
   useEffect(() => {
+    if (!part) return;
+    const el = ref.current!;
+    stopAt.current = part.end;
+    setStarted(true);
+    setEnded(false);
+    el.currentTime = part.start;
+    void el.play().catch(() => {});
+  }, [part]);
+
+  useEffect(() => {
     const el = ref.current!;
     let frame = 0;
     function sync() {
       const time = el.currentTime;
+      if (stopAt.current !== undefined && time >= stopAt.current && !el.seeking) {
+        stopAt.current = undefined;
+        el.pause();
+      }
       setPosition(time);
-      const active = lines?.findLastIndex((line) => line.start <= time && time < line.end) ?? -1;
+      const active = lines ? lineAt(lines, time) : -1;
       setIndex(active);
       onLine?.(active);
     }
@@ -84,7 +103,10 @@ export function Player({
           setEnded(false);
         }}
         onPause={() => setPlaying(false)}
-        onEnded={() => setEnded(true)}
+        onEnded={() => {
+          stopAt.current = undefined;
+          setEnded(true);
+        }}
         onError={() => setFailed(true)}
         onLoadedMetadata={(e) => {
           const video = e.currentTarget;
@@ -107,6 +129,7 @@ export function Player({
             type="button"
             onClick={() => {
               const v = ref.current!;
+              stopAt.current = undefined;
               if (playing) v.pause();
               else {
                 if (!started || v.ended) v.currentTime = 0;
@@ -126,6 +149,7 @@ export function Player({
               aria-valuetext={Math.round(position) + " seconds"}
               value={started ? position : 0}
               onChange={(e) => {
+                stopAt.current = undefined;
                 setStarted(true);
                 setEnded(false);
                 ref.current!.currentTime = Number(e.target.value);

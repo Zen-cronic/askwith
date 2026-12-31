@@ -21,11 +21,11 @@ const checked = clips.map((clip) => ({
   shown: clip.shown && factsMatch(clip.text, clip.readBack.text).ok,
 }));
 export const sample = checked.find((c) => c.id === "request")!;
-export const sampleLines: Line[] = sample.text.split(/(?<=\.) /).map((text, i) => ({
-  start: i ? 4 : 0,
-  end: i ? 8.05 : 4,
-  text,
-}));
+// The words the worker approved, at the times IRIS 5 returned.
+const { segments } = clips.find((c) => c.id === "request")!.readBack;
+export const sampleLines: Line[] = sample.text
+  .split(/(?<=\.) /)
+  .map((text, i) => ({ start: segments![i].start, end: segments![i].end, text }));
 export const heldBooking = checked.find((c) => c.id === "reply-booked")!;
 export const roles = {
   work: { person: "worker", recipient: "manager", name: "Work meeting", example: "Team meetings" },

@@ -10,6 +10,10 @@
     "readBack": {
       "model": "iris.5.gaze",
       "text": "I need an ASL interpreter for our team meeting. Please reserve one for every Tuesday and Thursday in January.",
+      "segments": [
+        { "start": 0.3, "end": 4, "text": "I need an ASL interpreter for our team meeting." },
+        { "start": 4.167, "end": 8, "text": "Please reserve one for every Tuesday and Thursday in January." }
+      ],
       "waitedSeconds": 54,
       "jobId": "slrtx_619d1f7b1f6c4ee2bb05c9dc74321852",
       "ranAt": "2026-12-30"
