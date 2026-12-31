@@ -1,0 +1,338 @@
+{
+  "note": "We wrote and labelled these replies ourselves, before the rules were run on them.",
+  "score": {
+    "replies": 40,
+    "rules": {
+      "rightFollowUp": 31,
+      "readAsBookedByMistake": 0,
+      "meetingsMarkedBooked": 0
+    },
+    "keywords": {
+      "rightFollowUp": 13,
+      "readAsBookedByMistake": 2,
+      "meetingsMarkedBooked": 6
+    }
+  },
+  "rows": [
+    {
+      "text": "We'll see what we can do.",
+      "label": "vague",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "It's all sorted, the interpreter is confirmed for Tuesday.",
+      "label": "says_booked",
+      "rules": "says_booked",
+      "keywords": "says_booked",
+      "rulesBooked": false,
+      "keywordsBooked": true
+    },
+    {
+      "text": "I've asked HR and I'm waiting to hear back.",
+      "label": "checking",
+      "rules": "checking",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "no problem!",
+      "label": "vague",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "We don't have the budget for an interpreter this quarter.",
+      "label": "refused",
+      "rules": "refused",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Teams has live captions now, so we'll switch those on for you.",
+      "label": "other_offer",
+      "rules": "other_offer",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Not booked yet, I'm still waiting on a quote from the agency.",
+      "label": "checking",
+      "rules": "checking",
+      "keywords": "says_booked",
+      "rulesBooked": false,
+      "keywordsBooked": true
+    },
+    {
+      "text": "Yep, got someone coming in for all of them.",
+      "label": "says_booked",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Sure, and while we're at it I'll hire a brass band. We're not doing that for a half hour meeting.",
+      "label": "refused",
+      "rules": "checking",
+      "keywords": "says_booked",
+      "rulesBooked": false,
+      "keywordsBooked": true
+    },
+    {
+      "text": "Thanks for letting me know, I appreciate you raising this.",
+      "label": "vague",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Sam in accounts knows some sign, he can sit next to you.",
+      "label": "other_offer",
+      "rules": "other_offer",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "intepreter is bookd, dont worry",
+      "label": "says_booked",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Let me find out who handles this and I'll come back to you.",
+      "label": "checking",
+      "rules": "checking",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "I can send you my notes straight after each meeting.",
+      "label": "other_offer",
+      "rules": "other_offer",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "I'm afraid that isn't something we can offer.",
+      "label": "refused",
+      "rules": "refused",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Of course, we want everyone to feel included!",
+      "label": "vague",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Booked through the agency this morning, they're sending the same person every week.",
+      "label": "says_booked",
+      "rules": "says_booked",
+      "keywords": "says_booked",
+      "rulesBooked": false,
+      "keywordsBooked": true
+    },
+    {
+      "text": "Can we just record it so you can watch it later with subtitles?",
+      "label": "other_offer",
+      "rules": "other_offer",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Leave it with me, I need to check what the process is.",
+      "label": "checking",
+      "rules": "checking",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Noted.",
+      "label": "vague",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "You managed fine without one last time, so I don't think we need to.",
+      "label": "refused",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Yes that's done. She'll be there at 10.",
+      "label": "says_booked",
+      "rules": "says_booked",
+      "keywords": "says_booked",
+      "rulesBooked": false,
+      "keywordsBooked": true
+    },
+    {
+      "text": "I tried to book one but they're full that day, so we'll use the transcription app instead.",
+      "label": "other_offer",
+      "rules": "other_offer",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Haven't had a chance to look at this yet, will do it this week.",
+      "label": "checking",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Hmm, that's a tricky one. Let's play it by ear.",
+      "label": "vague",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Interpreter confirmed for the 19th, still working on the other dates.",
+      "label": "says_booked",
+      "rules": "says_booked",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Head office said no.",
+      "label": "refused",
+      "rules": "refused",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Would it help if we did the meeting over chat so you can type?",
+      "label": "other_offer",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "I've put in a request with facilities, should know more soon.",
+      "label": "checking",
+      "rules": "checking",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Great, looking forward to seeing you there!",
+      "label": "vague",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "The interpreter's sorted, I just need to get the invoice approved.",
+      "label": "says_booked",
+      "rules": "says_booked",
+      "keywords": "says_booked",
+      "rulesBooked": false,
+      "keywordsBooked": true
+    },
+    {
+      "text": "It's too short notice, sorry, it won't be happening.",
+      "label": "refused",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "My daughter took ASL in high school, she could come along and help out.",
+      "label": "other_offer",
+      "rules": "other_offer",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Ok will ask around, no idea how long these things take tbh",
+      "label": "checking",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Oh good, another email about this.",
+      "label": "vague",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "We've arranged an interpreter for the whole series.",
+      "label": "says_booked",
+      "rules": "says_booked",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "If we do it for you we'd have to do it for everyone, so no.",
+      "label": "refused",
+      "rules": "refused",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Just come to the front and you can lip read, I'll speak slowly.",
+      "label": "other_offer",
+      "rules": "other_offer",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Emailed two agencies yesterday, no reply so far.",
+      "label": "checking",
+      "rules": "refused",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    },
+    {
+      "text": "Sounds good 👍",
+      "label": "vague",
+      "rules": "vague",
+      "keywords": "vague",
+      "rulesBooked": false,
+      "keywordsBooked": false
+    }
+  ]
+}
