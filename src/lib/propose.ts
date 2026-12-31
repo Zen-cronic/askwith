@@ -3,24 +3,42 @@ import { factsIn, list } from "./facts.ts";
 
 type Proposal = { weekdays: number[]; firstDate: string; lastDate: string; label: string };
 
-const day = "(?:sun|mon|tue|tues|wed|wednes|thu|thur|thurs|fri|sat|satur)(?:days?)?";
+const day = "(?:(?:sun|mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|satur)days?|sun|mon|tues?|wed|thu(?:rs?)?|fri|sat)\\b";
 const month = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*";
 
-// Anything that makes it less, or more, than "these weekdays, all month".
-const notSimple = new RegExp(
+// Days said together: "Tuesday and Thursday", "Mondays, Wednesdays and Fridays", "every Tuesday and every Thursday".
+const dayList = new RegExp(`\\b${day}(?:\\.?(?:,| and\\b|, and\\b| &) (?:(?:every|each|on) )?${day})*`, "gi");
+
+// The one list of days that repeats: after "every", "each" or "on", in the plural, or right beside the month.
+function repeatingDays(text: string): string[] {
+  const lists = [...text.matchAll(dayList)];
+  if (lists.length !== 1) return []; // none, or a day somewhere else, such as "reply by Friday"
+  const [found] = lists;
+  const days = found[0].match(new RegExp(`\\b${day}`, "gi")) ?? [];
+  const before = text.slice(0, found.index);
+  const after = text.slice(found.index + found[0].length);
+  const repeats =
+    /\b(?:every|each|on) $/i.test(before) ||
+    days.every((d) => /days$/i.test(d)) ||
+    new RegExp(`^[.,]? (?:in )?${month}\\b`, "i").test(after) ||
+    new RegExp(`\\b${month}[.,:]? $`, "i").test(before);
+  return repeats ? days : [];
+}
+
+// Words that make even repeating days less than all month.
+const notAllMonth = new RegExp(
   [
-    // A range or a choice of days
-    `\\b${day}\\s*(?:[-\u2013\u2014]|to|through|thru|until|till|or)\\s*${day}\\b`,
-    `\\bbetween\\s+${day}\\s+and\\s+${day}\\b`,
-    // Part of a pattern
-    "\\b(?:every other|alternat(?:e|es|ing)|bi-?weekly|fortnight(?:ly)?|once a month|twice a month|weeks|week of|last)\\b",
-    // Part of a month
+    // Only some of them
+    "\\b(?:every other|alternat(?:e|es|ing)|bi-?weekly|fortnight(?:ly)?|weeks|week of|last|once|twice|thrice|times|(?:one|1) time)\\b",
+    `\\b(?:some|few|several|most|many|certain|only|of|a|any|this|next|\\d+|one|two|three|four|five) ${day}`,
+    `\\b(?:by|before|after|between|until|till|since|from|starting) ${day}`,
+    // Part of the month
     "\\b(?:early|late|mid|middle|end|half|rest)\\b",
-    `\\b(?:until|till|through|thru|by|before|after|since|from|starting|beginning)\\s+(?:in\\s+)?${month}\\b`,
+    `\\b(?:until|till|through|thru|by|before|after|since|from|starting|beginning) (?:in )?${month}\\b`,
     // An exception
     "\\b(?:except(?:ing)?|exclud(?:e|es|ing)|skip(?:s|ping)?|but|unless|apart from|other than|instead)\\b",
     // A day number with no month beside it, such as "Tuesday the 5"
-    `\\b(?:the|${day}),?\\s+(?:the\\s+)?\\d{1,2}\\b(?!\\s*(?::|[ap]\\.?\\s?m\\b|o'?clock|to\\b|[-\u2013]))`,
+    `\\b(?:the|${day}),? (?:the )?\\d{1,2}\\b(?! ?(?::|[ap]\\.? ?m\\b|o'?clock|to\\b|[-\u2013]))`,
     "\\bnext year\\b",
   ].join("|"),
   "i",
@@ -29,11 +47,14 @@ const notSimple = new RegExp(
 // The meeting days a signed request names, such as "every Tuesday and Thursday in January". It is only an offer:
 // nothing counts until the worker chooses it. A wrong offer is worse than none, so anything unclear gives null.
 // Times are never offered.
-export function proposeDays(text: string, today: string): Proposal | null {
-  if (!isDay(today) || notSimple.test(text)) return null;
+export function proposeDays(signed: string, today: string): Proposal | null {
+  const text = signed.replace(/\s+/g, " ").trim();
+  if (!isDay(today) || notAllMonth.test(text)) return null;
   const facts = factsIn(text);
   if (facts.some((f) => f.type === "date" || f.type === "negation")) return null;
-  const picked = [...new Set(facts.flatMap((f) => (f.type === "weekday" ? [f.weekday] : [])))].sort();
+  const said = facts.flatMap((f) => (f.type === "weekday" ? [f.weekday] : []));
+  if (said.length !== repeatingDays(text).length) return null;
+  const picked = [...new Set(said)].sort();
   const named = [...new Set(facts.flatMap((f) => (f.type === "month" ? [f.month] : [])))];
   if (!picked.length || named.length !== 1) return null;
   // "It may move" could be the month, so it doesn't go with a different one.
@@ -44,8 +65,8 @@ export function proposeDays(text: string, today: string): Proposal | null {
   const [thisYear, thisMonth] = today.split("-").map(Number);
   const year = named[0] < thisMonth ? thisYear + 1 : thisYear;
   // "The 5th" or "the first Tuesday" is one day, and another year is another January.
-  const unclear = (n: string) => n.endsWith("th") || (/^(?:19|20)\d\d$/.test(n) && Number(n) !== year);
-  if (facts.some((f) => f.type === "number" && unclear(f.key))) return null;
+  if (facts.some((f) => f.type === "number" && f.key.endsWith("th"))) return null;
+  if (text.match(/\b\d{4}\b/g)?.some((n) => Number(n) !== year)) return null;
 
   const firstOf = (m: number) => `${m > 12 ? year + 1 : year}-${String(m > 12 ? 1 : m).padStart(2, "0")}-01`;
   const firstDate = today > firstOf(named[0]) ? today : firstOf(named[0]);
