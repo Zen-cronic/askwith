@@ -24,7 +24,7 @@ This is a prototype made for the Sign-Speak IRIS 5 Hackathon and is free to try 
 | Consent for ASL video and personal data | The sample signer is Sign-Speak's computer-made avatar, so no person's video is published here. Visitors agree before the camera opens. Test clips of real signers came from a dataset with an open licence | [Privacy and consent](#privacy-and-consent) |
 | No funding or preferential support from Sign-Speak | None. It used the $100 API credit offered to entrants | |
 | What it is, the problem and who it is for | Described above and in the next section | [Why this matters](#why-this-matters) |
-| Demo video of 3 minutes or less | A recording of the app with sample data and a saved IRIS 5 reading. The only sound is quiet music, and all text is on screen | The video link in the submission |
+| Demo video of 3 minutes or less | The app with sample data and a saved IRIS 5 reading, 1 minute 37 seconds. Sign-Speak's avatar signs the main lines, all text is on screen, and the only sound is quiet music | The video link in the submission |
 | Short explanation of the API use | Each step, endpoint and model is listed | [Sign-Speak API use](#sign-speak-api-use) |
 | One form of technical verification | The live app, which makes a new IRIS 5 reading of your own clip. The saved clips also keep their real translation job ids, which Sign-Speak can match to its usage records | `readBack.jobId` in `src/data/sample-clips.json` |
 
