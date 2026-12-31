@@ -1,0 +1,87 @@
+[
+  {
+    "id": "request",
+    "text": "I need an ASL interpreter for our team meetings. Please book one for every Tuesday and Thursday in January.",
+    "video": "/samples/request.mp4",
+    "madeWith": {
+      "model": "slg.3.md",
+      "avatar": "v2-subject-2"
+    },
+    "readBack": {
+      "model": "iris.5.gaze",
+      "text": "I need an ASL interpreter for our team meeting. Please reserve one for every Tuesday and Thursday in January.",
+      "waitedSeconds": 54,
+      "jobId": "slrtx_619d1f7b1f6c4ee2bb05c9dc74321852",
+      "ranAt": "2026-12-30"
+    },
+    "shown": true
+  },
+  {
+    "id": "reply-vague",
+    "text": "We will see what we can do.",
+    "video": "/samples/reply-vague.mp4",
+    "madeWith": {
+      "model": "slg.3.md",
+      "avatar": "v2-subject-2"
+    },
+    "readBack": {
+      "model": "iris.5.gaze",
+      "text": "We'll see what we can do.",
+      "waitedSeconds": 34,
+      "jobId": "slrtx_25019a60fe51460d9a504a89053d7b58",
+      "ranAt": "2026-12-30"
+    },
+    "shown": true
+  },
+  {
+    "id": "reply-notyet",
+    "text": "The interpreter is not booked yet. I will answer you by Monday, January 4.",
+    "video": "/samples/reply-notyet.mp4",
+    "madeWith": {
+      "model": "slg.3.md",
+      "avatar": "v2-subject-2"
+    },
+    "readBack": {
+      "model": "iris.5.gaze",
+      "text": "The interpreter isn't booked yet. I'll answer you by Monday, January 4th.",
+      "waitedSeconds": 20,
+      "jobId": "slrtx_fc70027fe729405aa49d974c90919122",
+      "ranAt": "2026-12-30"
+    },
+    "shown": true
+  },
+  {
+    "id": "reply-captions",
+    "text": "We can turn on captions instead of an interpreter.",
+    "video": "/samples/reply-captions.mp4",
+    "madeWith": {
+      "model": "slg.3.md",
+      "avatar": "v2-subject-2"
+    },
+    "readBack": {
+      "model": "iris.5.gaze",
+      "text": "We can turn on captions instead of using an interpreter.",
+      "waitedSeconds": 19,
+      "jobId": "slrtx_13686977a2024fe1be16f6b7d287d94a",
+      "ranAt": "2026-12-30"
+    },
+    "shown": true
+  },
+  {
+    "id": "reply-booked",
+    "text": "An ASL interpreter is booked for Tuesday, January 5 at 9.",
+    "video": null,
+    "madeWith": {
+      "model": "slg.3.md",
+      "avatar": "v2-subject-2"
+    },
+    "readBack": {
+      "model": "iris.5.gaze",
+      "text": "ASL interpreters are booked for Tuesday, January 4 at 9 PM.",
+      "waitedSeconds": 22,
+      "jobId": "slrtx_a3a7e6f761044a508f8a98d84dfa40e7",
+      "ranAt": "2026-12-30"
+    },
+    "shown": false
+  }
+]
