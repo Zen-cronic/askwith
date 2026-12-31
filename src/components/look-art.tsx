@@ -8,13 +8,7 @@ const berry = "var(--berry)",
 export function Brand() {
   return (
     <div className="land-brand">
-      <svg aria-hidden="true" viewBox="0 0 40 40">
-        <path stroke={ink} strokeWidth="5" d="M10 26 8 37m22-11 2 11" />
-        <rect x="5" y="1" width="30" height="25" rx="9" fill={ink} />
-        <path d="M12 11q0-4 5-4" stroke={paper} strokeWidth="3" fill="none" />
-        <rect x="1" y="20" width="38" height="10" rx="5" fill={ink} />
-        <rect x="4" y="22" width="32" height="5" rx="2.5" fill={aqua} />
-      </svg>
+      <Mark />
       Still Asking
     </div>
   );
@@ -49,8 +43,10 @@ function Seat({ empty = false }: { empty?: boolean }) {
 
 function Person({
   role,
+  waiting = false,
 }: {
   role: "worker" | "manager" | "interpreter" | "employee";
+  waiting?: boolean;
 }) {
   const worker = role === "worker",
     manager = role === "manager";
@@ -126,7 +122,7 @@ function Person({
           />
         )}
         <path d="M-11 44v2m22-2v2" strokeWidth="4" />
-        <path d="M-5 55q5 6 11 0" strokeWidth="2.8" />
+        <path d={waiting ? "M-5 57h11" : "M-5 55q5 6 11 0"} strokeWidth="2.8" />
       </g>
     </g>
   );
@@ -230,7 +226,7 @@ export function Room({ beat }: { beat: number }) {
       <g transform="translate(0 65)">
         <g transform="translate(258 0)">
           <Seat />
-          <Person role="worker" />
+          <Person role="worker" waiting={beat === 1 || beat === 2} />
         </g>
         <g transform="translate(405 0)">
           <Seat empty={beat !== 3} />
@@ -291,32 +287,7 @@ export function Meetings({
         return (
           <li key={date} className={filled ? "land-filled" : "land-open"}>
             {dated && <strong>{date}</strong>}
-            <svg viewBox="0 0 110 64" aria-hidden="true">
-              <g stroke="currentColor" strokeWidth="4">
-                <path d="M10 42v17m90 0V42M19 49h20m-17 0v8m14-8v8" />
-              </g>
-              <g fill="currentColor">
-                <rect x="11" y="14" width="36" height="25" rx="7" />
-              </g>
-              <g
-                fill={filled ? "currentColor" : "none"}
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeDasharray={filled ? undefined : "5 5"}
-              >
-                <rect x="64" y="14" width="34" height="23" rx="6" />
-                <path d="M73 49v8m16 0V49M70 49h22" />
-              </g>
-              <g transform="translate(29 5) scale(.34)">
-                <Person role="worker" />
-              </g>
-              {filled && (
-                <g transform="translate(81 5) scale(.34)">
-                  <Person role="interpreter" />
-                </g>
-              )}
-              <path d="M7 43h96" stroke="currentColor" strokeWidth="5" />
-            </svg>
+            <MeetingArt filled={filled} />
             {filled ? "Booked" : "Still asking"}
           </li>
         );
@@ -364,7 +335,7 @@ export function ImpactArt({ change = false }: { change?: boolean }) {
       <path d="M14 214H330" stroke={sea} strokeWidth="4" />
       <g transform="translate(74 35)">
         <Seat />
-        <Person role="employee" />
+        <Person role="employee" waiting={!change} />
       </g>
       {change ? (
         <g>
@@ -388,6 +359,68 @@ export function ImpactArt({ change = false }: { change?: boolean }) {
       </g>
       <g transform="translate(12 35)">
         <Table width={320} />
+      </g>
+    </svg>
+  );
+}
+
+export function Mark() {
+  return (
+    <svg className="mark" aria-hidden="true" viewBox="0 0 40 40">
+      <path stroke={ink} strokeWidth="5" d="M10 26 8 37m22-11 2 11" />
+      <rect x="5" y="1" width="30" height="25" rx="9" fill={ink} />
+      <path d="M12 11q0-4 5-4" stroke={paper} strokeWidth="3" fill="none" />
+      <rect x="1" y="20" width="38" height="10" rx="5" fill={ink} />
+      <rect x="4" y="22" width="32" height="5" rx="2.5" fill={aqua} />
+    </svg>
+  );
+}
+export function MeetingArt({ filled }: { filled: boolean }) {
+  return (
+    <svg className="meeting-art" viewBox="0 0 110 64" aria-hidden="true">
+      <g stroke="currentColor" strokeWidth="4">
+        <path d="M10 42v17m90 0V42M19 49h20m-17 0v8m14-8v8" />
+      </g>
+      <g fill="currentColor">
+        <rect x="11" y="14" width="36" height="25" rx="7" />
+      </g>
+      <g
+        fill={filled ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeDasharray={filled ? undefined : "5 5"}
+      >
+        <rect x="64" y="14" width="34" height="23" rx="6" />
+        <path d="M73 49v8m16 0V49M70 49h22" />
+      </g>
+      <g transform="translate(29 5) scale(.34)">
+        <Person role="worker" waiting={!filled} />
+      </g>
+      {filled && (
+        <g transform="translate(81 5) scale(.34)">
+          <Person role="interpreter" />
+        </g>
+      )}
+      <path d="M7 43h96" stroke="currentColor" strokeWidth="5" />
+    </svg>
+  );
+}
+
+export function WorkerSeat() {
+  return (
+    <svg className="worker-seat" aria-hidden="true" viewBox="0 0 244 192">
+      <g transform="translate(59 9)">
+        <circle r="18" cy="12" fill={ink} />
+        <rect x="-32" y="18" width="64" height="60" rx="28" fill={ink} />
+        <path d="M-44 118V98q0-38 44-38t44 38v20Z" fill={berry} />
+        <path d="M-44 109V98q0-38 44-38t31 49Z" fill={pink} />
+        <path stroke={paper} strokeWidth="5" d="M-32 87q2-8 10-11" />
+        <g transform="translate(0 27) scale(.88)">
+          <Seat />
+        </g>
+      </g>
+      <g transform="translate(184 9)">
+        <Seat empty />
       </g>
     </svg>
   );

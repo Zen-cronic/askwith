@@ -1,5 +1,6 @@
 "use client";
 
+import { Mark } from "./look-art";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError, messageOf, getVideo } from "./api";
 
@@ -87,8 +88,8 @@ export function useSharedVideo(
 
 export function Opening({ error }: { error: string }) {
   return (
-    <main className="preview">
-      <h1>Still Asking</h1>
+    <main className="preview opening">
+      <h1 className="brand"><Mark/>Still Asking</h1>
       <p role="status">{error || "Opening the request…"}</p>
     </main>
   );

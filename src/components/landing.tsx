@@ -43,6 +43,14 @@ function Impact() {
           <a href="https://www.eeoc.gov/newsroom/supreme-court-denies-fedex-bid-review-punitive-damages-award-under-disabilities-act-0">
             EEOC on the FedEx case
           </a>
+          <p className="land-study">
+            <strong>“It felt like having a second job”</strong>
+            The title of a 2022 study of 17 Deaf professionals and their access
+            to interpreters at work.
+          </p>
+          <a href="https://nsuworks.nova.edu/jadara/vol55/iss1/2/">
+            Read about the 2022 study
+          </a>
         </div>
         <ImpactArt />
       </section>
@@ -99,7 +107,7 @@ function Story() {
             </p>
           )}
         </div>
-        <Meetings booked={ending} />
+        <Meetings dated booked={ending} />
       </div>
       {!reduced && (
         <div className="land-controls">
@@ -166,11 +174,13 @@ export default function Landing() {
       <main>
         <div className="land-intro">
           <h1>
-            Sign once. Your request stays open until an interpreter is booked.
+            <span>Sign once.</span> Your request stays open until an interpreter
+            is booked.
           </h1>
           <p>
             For Deaf workers who need an ASL interpreter at regular meetings.
           </p>
+          <DemoLink />
         </div>
         <Story />
         <Impact />

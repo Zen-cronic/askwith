@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import * as api from "./api";
+import { Brand } from "./header";
 import { Player } from "./media";
 import { usePrivateView, useSharedVideo, Opening, PrivateLink } from "./private-view";
 import { readReply } from "./demo-engine";
@@ -431,6 +432,7 @@ function RealManager({ token }: { token: string }) {
   }
   return (
     <main className="preview">
+      <Brand />
       {error && <p role="alert">{error}</p>}
       <Manager key={selected} {...{ token, view, selected, select, send }} />
     </main>
@@ -455,6 +457,7 @@ export function ReplyPreview({ linkKey, initial }: { linkKey: string; initial: s
     return <Opening error={expired ? "This link needs the original board open in the same browser." : ""} />;
   return (
     <main className="preview">
+      <Brand />
       <Manager
         key={selected}
         {...{ view, selected, select }}

@@ -28,7 +28,8 @@ import {
 } from "./series";
 
 import { Guide } from "./guide";
-import { GuideHeader, Header } from "./header";
+import { MeetingArt } from "./look-art";
+import { GuideHeader, Header, BoardTools } from "./header";
 
 const titles = {
   new: "New request",
@@ -369,7 +370,7 @@ export function Board({ remote, guided }: { remote?: Remote; guided?: boolean })
   return (
     <>
       <Header open={setPanel} home={!remote} />
-      <main className="wrap">
+      <main className="wrap board-page">
         <h1>
           {view
             ? "Your interpreter request"
@@ -466,6 +467,7 @@ export function Board({ remote, guided }: { remote?: Remote; guided?: boolean })
                     {new Date(m.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" })}{" "}
                     {dayLabel(m.date, true)}
                   </time>
+                  <MeetingArt filled={m.status === "booked" && !m.wentAheadWithout} />
                   <Status person={person} state={m.status} past={m.wentAheadWithout} />
                 </button>
               ))}
@@ -522,10 +524,11 @@ export function Board({ remote, guided }: { remote?: Remote; guided?: boolean })
                 )}
               </div>
             )}
+            <div className="remove">
+              <BoardTools open={setPanel} />
+              <button onClick={() => setPanel("remove")}>Delete everything</button>
+            </div>
           </section>
-        </div>
-        <div className="remove">
-          <button onClick={() => setPanel("remove")}>Delete everything</button>
         </div>
       </main>
       {panel && (

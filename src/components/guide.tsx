@@ -1,7 +1,9 @@
+import { Room, WorkerSeat, MeetingArt } from "./look-art";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ManagerAction, ManagerView } from "./api";
 import { Status } from "./manager";
 import { Player } from "./media";
+import { factsIn } from "@/lib/facts";
 import { dayLabel, replyClip, roles, sampleReply } from "./series";
 
 const last = 5;
@@ -53,13 +55,22 @@ export function Guide({
       <div className="guide-words">
         <p className="guide-step">
           Step {step} of {last}
+          <span className="progress" aria-hidden="true">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <i key={n} className={n <= step ? "reached" : undefined} />
+            ))}
+          </span>
         </p>
         <h1 ref={heading} tabIndex={-1}>
           {title}
         </h1>
+        {step === 1 && <WorkerSeat />}
         {words}
       </div>
-      <div className="guide-picture">{picture}</div>
+      <div className="guide-picture">
+        {(step === 2 || step === 4) && <Room beat={step === 2 ? 1 : 2} />}
+        {picture}
+      </div>
     </main>
   );
   if (step === 1)
@@ -74,7 +85,10 @@ export function Guide({
         fallback={view.request.text}
       />,
       <>
-        <p>Sign-Speak’s IRIS 5 turns the signing into English. The {person} approves the words before the {recipient} sees them.</p>
+        <p>
+          Sign-Speak’s IRIS 5 turns the signing into English. The {person}{" "}
+          approves the words before the {recipient} sees them.
+        </p>
         {next(`See the ${recipient}’s page`)}
       </>,
     );
@@ -92,7 +106,12 @@ export function Guide({
       >
         <label>
           The {recipient}’s reply for {dayLabel(meeting.date)}
-          <textarea rows={2} maxLength={2000} value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <textarea
+            rows={2}
+            maxLength={2000}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
         </label>
         <button className="primary guide-next" disabled={!draft.trim()}>
           Send reply
@@ -112,9 +131,14 @@ export function Guide({
             fallback={reply}
           />,
           <>
-            <p>A signing avatar signs the {recipient}’s words. IRIS 5 reads the signing back before the {person} sees it.</p>
             <p>
-              What IRIS 5 read: <strong>{clip.readBack}</strong>
+              A signing avatar signs the {recipient}’s words. IRIS 5 reads the
+              signing back before the {person} sees it. If a date or time comes
+              back changed, the {person} gets text only.
+              {!factsIn(reply).length && " This reply has none to compare."}
+            </p>
+            <p>
+              What IRIS 5 read on December 30: <strong>{clip.readBack}</strong>
             </p>
             {next("See the next question")}
           </>,
@@ -124,7 +148,8 @@ export function Guide({
           message(recipient, reply),
           <>
             <p>
-              The {person} can ask for a reply in ASL. This sample has signing for the first reply only.
+              The {person} can ask for a reply in ASL. This sample has signing
+              for the first reply only.
             </p>
             {next("See the next question")}
           </>,
@@ -143,7 +168,11 @@ export function Guide({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            send(meeting.id, { type: "booking", provider: provider.trim(), meetingIds: [meeting.id] });
+            send(meeting.id, {
+              type: "booking",
+              provider: provider.trim(),
+              meetingIds: [meeting.id],
+            });
             setStep(5);
           }}
         >
@@ -158,17 +187,26 @@ export function Guide({
             />
           </label>
           <label className="check">
-            <input type="checkbox" required />I confirm a human ASL interpreter is booked for{" "}
-            {dayLabel(meeting.date)}.
+            <input type="checkbox" required />I confirm a human ASL interpreter
+            is booked for {dayLabel(meeting.date)}.
           </label>
-          <button className="primary guide-next" disabled={!/\p{L}{2}/u.test(provider)}>
+          <button
+            className="primary guide-next"
+            disabled={!/\p{L}{2}/u.test(provider)}
+          >
             Confirm booking
           </button>
         </form>
       ) : (
         <>
-          <p>A reply alone doesn’t count as a booking. A confirmed human interpreter does.</p>
-          <button className="primary guide-next" onClick={() => setConfirming(true)}>
+          <p>
+            A reply alone doesn’t count as a booking. A confirmed human
+            interpreter does.
+          </p>
+          <button
+            className="primary guide-next"
+            onClick={() => setConfirming(true)}
+          >
             Confirm a booking
           </button>
         </>
@@ -182,12 +220,17 @@ export function Guide({
           <time dateTime={m.date}>
             {dayLabel(m.date).slice(0, 3)} {dayLabel(m.date, true)}
           </time>
+          <MeetingArt filled={m.status === "booked" && !m.wentAheadWithout} />
           <Status person={person} state={m.status} past={m.wentAheadWithout} />
         </li>
       ))}
     </ul>,
     <>
-      <p>The {person} signed once. The other {view.meetings.length - booked} meetings stay open until an interpreter is booked or the {person} decides otherwise.</p>
+      <p>
+        The {person} signed once. The other {view.meetings.length - booked}{" "}
+        meetings stay open until an interpreter is booked or the {person}{" "}
+        decides otherwise.
+      </p>
       <button className="primary guide-next" onClick={() => open(true)}>
         Sign your own request
       </button>

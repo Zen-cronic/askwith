@@ -14,7 +14,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         {children}
         <footer className="wrap">
-          <small>Hackathon prototype for judging.</small>
+          <a href="/results">What we tested</a>
           <small>© Still Asking</small>
         </footer>
       </body>
