@@ -178,7 +178,7 @@ export function FollowUp({
                 }
               }}
             >
-              Copy and record message
+              Copy message and add to record
             </button>
           )}
         </>

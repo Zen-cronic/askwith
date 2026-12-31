@@ -184,7 +184,7 @@ export type ManagerAction =
   | { type: "reply"; text: string };
 export function managerLink(key: string, id: string) {
   if (typeof location === "undefined") return "";
-  return location.origin + "/#reply/" + key + "/" + id;
+  return location.origin + "/demo#reply/" + key + "/" + id;
 }
 export function sharePreview(
   key: string,

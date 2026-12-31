@@ -7,7 +7,7 @@ import { heldBooking, replyClip } from "./series";
 function Held({ reply, label, back }: { reply: string; label: string; back: string }) {
   return (
     <section className="held">
-      <strong>The read-back didn't match, so we're showing the text only.</strong>
+      <strong>IRIS 5’s reading didn’t match, so only the text is shown.</strong>
       <dl>
         <dt>The reply</dt>
         <dd>{reply}</dd>
@@ -19,7 +19,7 @@ function Held({ reply, label, back }: { reply: string; label: string; back: stri
 }
 
 export function BookingCheck() {
-  return <Held reply={heldBooking.text} label="What came back" back={heldBooking.readBack} />;
+  return <Held reply={heldBooking.text} label="What IRIS 5 read" back={heldBooking.readBack} />;
 }
 
 // The check names each difference. A changed order and an unclear "not" are said in their own way.
@@ -117,7 +117,7 @@ export function Signed({
     }
   }
 
-  if (clip && !clip.shown) return <Held reply={clip.text} label="What came back" back={clip.readBack} />;
+  if (clip && !clip.shown) return <Held reply={clip.text} label="What IRIS 5 read" back={clip.readBack} />;
   if (job?.state === "held")
     return <Held reply={text} label="What changed" back={whatChanged(job.missing, job.added)} />;
   if (token && enabled === false) return null;
@@ -152,7 +152,6 @@ export function Signed({
             <button onClick={request} disabled={pending}>
               {pending ? "Please wait…" : ready ? watch : "Ask for a signed reply"}
             </button>
-            {token && ready && <small>Computer-made signing. It may be wrong.</small>}
             {token && !ready && <small>This sends the reply to Sign-Speak.</small>}
           </>
         )

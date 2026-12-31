@@ -1,11 +1,46 @@
-export function Header({ open }: { open: (panel: "record" | "plan" | "new") => void }) {
+function Brand({ home }: { home?: boolean }) {
+  const name = (
+    <>
+      <Mark />
+      Still Asking
+    </>
+  );
+  return home ? (
+    <a className="brand" href="/">
+      {name}
+    </a>
+  ) : (
+    <div className="brand">{name}</div>
+  );
+}
+
+export function GuideHeader() {
   return (
     <header className="mast">
       <div className="wrap">
-        <div className="brand">
-          <Mark />
-          Still Asking
-        </div>
+        <Brand home />
+        <nav>
+          <a className="button" href="#board">
+            Skip to the full board
+          </a>
+        </nav>
+      </div>
+    </header>
+  );
+}
+
+// A private board has no link home, so nobody leaves it before saving the link.
+export function Header({
+  open,
+  home,
+}: {
+  open: (panel: "record" | "plan" | "new") => void;
+  home?: boolean;
+}) {
+  return (
+    <header className="mast">
+      <div className="wrap">
+        <Brand home={home} />
         <nav>
           <button onClick={() => open("plan")} aria-label="Follow-up plan" title="Follow-up plan">
             <svg viewBox="0 0 24 24" aria-hidden="true">

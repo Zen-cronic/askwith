@@ -239,7 +239,7 @@ export function readingView(job: Job) {
 }
 
 export function signedView(job: Job) {
-  if (job.state === "done") return { state: "ready", label: "Computer-made signing. It may be wrong." };
+  if (job.state === "done") return { state: "ready" };
   if (job.state === "held") return { state: "held", message: "The read-back didn't match.", missing: job.missing, added: job.added };
   if (job.state === "failed") return { state: "failed", message: job.message };
   return { state: job.state === "starting" || job.state === "making" ? "making" : "checking" };

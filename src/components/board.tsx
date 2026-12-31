@@ -7,7 +7,7 @@ import { readReply, nextQuestion, counts, statuses, listMeetings } from "./demo-
 import * as api from "./api";
 import { Opening, PrivateLink, usePrivateView, useSharedVideo } from "./private-view";
 import { Manager, Status } from "./manager";
-import { Player, generatedLabel } from "./media";
+import { Player } from "./media";
 import { Signed, BookingCheck } from "./signed";
 import { Composer, retention } from "./composer";
 import { History, FollowUp } from "./record";
@@ -27,7 +27,8 @@ import {
   type Request,
 } from "./series";
 
-import { Header } from "./header";
+import { Guide } from "./guide";
+import { GuideHeader, Header } from "./header";
 
 const titles = {
   new: "New request",
@@ -120,8 +121,8 @@ function Deleted({ result }: { result?: api.DeleteResult }) {
       )}
       <p>{retention}</p>
       <div>
-        <a className="button" href="/">
-          Open the sample board
+        <a className="button" href="/demo">
+          Open the demo
         </a>
       </div>
     </main>
@@ -150,7 +151,7 @@ function CopyLink({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function Board({ remote }: { remote?: Remote }) {
+export function Board({ remote, guided }: { remote?: Remote; guided?: boolean }) {
   const [request, setRequest] = useState<Request>(initialRequest);
   const [record, setRecord] = useState(() => [firstEvent(initialRequest)]);
   const latest = useRef(record); // the record as it is now, also between two quick changes
@@ -350,9 +351,24 @@ export function Board({ remote }: { remote?: Remote }) {
     !held &&
     !(booked && events.indexOf(reply) < events.indexOf(booking)) &&
     (view || (last.type !== "booking" && last.type !== "booking_cancelled"));
+  if (guided && request === initialRequest)
+    return (
+      <>
+        <GuideHeader />
+        <Guide
+          view={localView}
+          source={sample.video!}
+          send={send}
+          open={(newRequest) => {
+            location.hash = "board";
+            if (newRequest) setPanel("new");
+          }}
+        />
+      </>
+    );
   return (
     <>
-      <Header open={setPanel} />
+      <Header open={setPanel} home={!remote} />
       <main className="wrap">
         <h1>
           {view
@@ -397,7 +413,6 @@ export function Board({ remote }: { remote?: Remote }) {
                   : "English approved by the " + person}
               </small>
               {failed && <small>Video unavailable.</small>}
-              {video && <small>{generatedLabel}</small>}
             </div>
           </section>
           {remote ? (
@@ -604,7 +619,7 @@ export function Board({ remote }: { remote?: Remote }) {
                   ) : (
                     <div className="actions">
                       <button className="primary" disabled={busy} onClick={() => act(() => decide(writing))}>
-                        Confirm decision
+{writing ? "Accept the offer" : "Keep asking for an interpreter"}
                       </button>
                       <button disabled={busy} onClick={() => setCustom(true)}>
                         {remote ? "Add a signed or typed answer" : "Add a typed answer"}

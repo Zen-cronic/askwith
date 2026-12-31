@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { lineAt } from "@/lib/captions";
 import { startCamera, type Line } from "./api";
 
-export const generatedLabel = "Computer-made signing. It may be wrong.";
 export const maxBytes = 4 * 1024 * 1024;
 export const tooLarge = "This clip is larger than 4 MB. Try a smaller video.";
 export const tooLong = "This clip is longer than 60 seconds. Try a shorter video.";
@@ -158,7 +157,6 @@ export function Player({
           )}
         </div>
       )}
-      {generated && <small>{generatedLabel}</small>}
     </div>
   );
 }
