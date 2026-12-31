@@ -1,10 +1,17 @@
-import { useEffect, useRef, useState } from "react";
-import { joinPreview, type ManagerData } from "./api";
-import { Player } from "./media";
-import type { Meeting, MeetingStatus, RecordEvent } from "@/lib/types";
-import { dayLabel, labels, meetings, sampleReply, today, type Entry } from "./series";
+"use client";
 
-export function Status({ state }: { state: MeetingStatus }) {
+import { useEffect, useRef, useState } from "react";
+import * as api from "./api";
+import { Player } from "./media";
+import { usePrivateView, useSharedVideo, Opening } from "./private-view";
+import { readReply } from "./demo-engine";
+import { weekdays, weekdayOf } from "@/lib/dates";
+import { dateInReply } from "@/lib/facts";
+import type { MeetingStatus } from "@/lib/types";
+import { dayLabel, formatTime, labels, roles, sampleReply, sample } from "./series";
+
+export const pastLabel = "Went ahead with no interpreter booked";
+export function Status({ state, past, person }: { state: MeetingStatus; past?: boolean; person: string }) {
   const booked = state === "booked";
   return (
     <span className="status">
@@ -12,36 +19,36 @@ export function Status({ state }: { state: MeetingStatus }) {
         <circle cx="12" cy="12" r="10" strokeDasharray={booked ? undefined : "3.3 3"} />
         {booked && <path d="m7 12 3 3 7-7" />}
       </svg>
-      {labels[state]}
+      {past
+        ? pastLabel
+        : state === "your_decision"
+          ? person[0].toUpperCase() + person.slice(1) + " to decide"
+          : labels[state]}
     </span>
   );
 }
 
 type Props = {
-  meeting: Meeting;
-  status: MeetingStatus;
-  events: RecordEvent[];
+  view: api.ManagerView;
+  token?: string;
+  selected: string;
   select: (id: string) => void;
-  post: (entry: Extract<Entry, { by: "manager" }>) => void;
-  reply: (text: string) => void;
-  requestText: string;
-  viewVideo?: () => void;
+  send: (id: string, action: api.ManagerAction) => void | Promise<void>;
   decide?: () => void;
 };
-
-export function Manager({
-  meeting,
-  status,
-  events,
-  select,
-  post,
-  reply,
-  requestText,
-  viewVideo,
-  decide,
-}: Props) {
+export function Manager({ view, token, selected, select, send, decide }: Props) {
+  const meeting = view.meetings.find((m) => m.id === selected) || view.meetings[0];
+  const { status, wentAheadWithout } = meeting;
+  const { person, recipient } = roles[view.setting];
+  const events = view.events.filter((e) => e.meetingIds.includes(meeting.id));
+  const { video, text: requestText, captions } = view.request;
+  const generated = !!video && video === sample.video;
+  const { source, failed } = useSharedVideo("manager", token, !!video, generated ? video : null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const latest = events.at(-1);
   const answer = events.findLast((e) => e.type === "reply");
+  const reading = readReply(answer?.text || "");
   const asked = latest?.type === "question" && answer;
   const [mode, setMode] = useState<"reply" | "result" | "confirm">(
     latest?.type === "request" || latest?.type === "follow_up" ? "reply" : "result",
@@ -49,6 +56,9 @@ export function Manager({
   const [draft, setDraft] = useState(answer || !decide ? "" : sampleReply);
   const [provider, setProvider] = useState("");
   const [deadline, setDeadline] = useState("");
+  useEffect(() => {
+    setDeadline(dateInReply(answer?.text || "", view.today) ?? "");
+  }, [answer?.id, view.today]);
   const [reason, setReason] = useState("");
   const [decider, setDecider] = useState("");
   const focus = useRef<HTMLHeadingElement>(null);
@@ -61,36 +71,91 @@ export function Manager({
     previous.current = mode;
   }, [mode]);
   const date = dayLabel(meeting.date);
+  const zone = view.timeZone === "America/Toronto" ? "ET" : view.timeZone.replaceAll("_", " ");
+  const time = formatTime(meeting.startTime) + " – " + formatTime(meeting.endTime) + " " + zone;
+  const days = new Intl.ListFormat("en").format(
+    Array.from(new Set(view.meetings.map((m) => weekdays[weekdayOf(m.date)] + "s"))),
+  );
+  const scope = view.meetings.length + " meetings on " + days;
   const booking = events.findLast((e) => e.type === "booking");
-  const active = status === "asked" || status === "still_asking";
-  const showRequest =
-    mode !== "confirm" && (!asked || !["refused", "checking"].includes(answer.reading.kind));
-  function submit(text: string) {
-    reply(text);
-    setMode("result");
-    setDraft("");
+  const active = !wentAheadWithout && (status === "asked" || status === "still_asking");
+  const showRequest = !decide || mode === "reply";
+  async function post(action: api.ManagerAction) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await send(meeting.id, action);
+      setMode("result");
+      setDraft("");
+    } catch (err) {
+      setError(api.messageOf(err));
+    } finally {
+      setBusy(false);
+    }
   }
   const confirm = (
-    <button className={mode === "result" ? "primary" : ""} onClick={() => setMode("confirm")}>
+    <button disabled={busy} className={mode === "result" ? "primary" : ""} onClick={() => setMode("confirm")}>
       Confirm a booking
     </button>
   );
   return (
     <section className="phone" aria-labelledby="manager" data-mode={mode}>
       <h2 id="manager" tabIndex={-1} ref={focus}>
-        The manager’s reply
+        {decide && showRequest ? (
+          <>
+            <span className="desktop-only">The {recipient}’s view</span>
+            <span className="compact-only">Request from the {person}</span>
+          </>
+        ) : decide ? (
+          "The " + recipient + "’s reply"
+        ) : (
+          "ASL interpreter request"
+        )}
       </h2>
-      {showRequest && (
-        <div className="incoming">
-          <strong>From the worker</strong>
-          <p>{requestText}</p>
-          {viewVideo && <button onClick={viewVideo}>Watch ASL request</button>}
+      {showRequest &&
+        (source ? (
+          <>
+            <Player
+              source={source}
+              generated={generated}
+              lines={captions}
+              label={"The " + person + "’s signed request"}
+              fallback={requestText}
+            />
+            {captions.length ? (
+              <details className="transcript">
+                <summary>
+                  Full request
+                  {decide && view.meetings.length > 1 && " for " + view.meetings.length + " meetings"}
+                </summary>
+                <p>{requestText}</p>
+              </details>
+            ) : (
+              <p className="incoming">{requestText}</p>
+            )}
+          </>
+        ) : (
+          <div className="incoming">
+            {!decide && <strong>From the {person}</strong>}
+            {video && <small role="status">{failed ? "Video unavailable." : "Loading video…"}</small>}
+            <p>{requestText}</p>
+          </div>
+        ))}
+      {!decide && (
+        <div className="details">
+          <strong>{view.series.name}</strong>
+          <p>{view.series.place}</p>
+          <small>{time}</small>
+          {view.meetings.length > 1 && <p className="scope">{scope}</p>}
         </div>
       )}
       <div className="when" data-state={status}>
         <label className="picker">
-          Team meeting
+          {status === "booked" ? "Booked for" : "Reply for"}
           <select
+            aria-label="Meeting date"
+            disabled={busy}
             id="meeting"
             value={meeting.id}
             onChange={(e) => {
@@ -98,28 +163,50 @@ export function Manager({
               requestAnimationFrame(() => document.getElementById("meeting")?.focus({ preventScroll: true }));
             }}
           >
-            {meetings.map((m) => (
+            {view.meetings.map((m) => (
               <option key={m.id} value={m.id}>
                 {dayLabel(m.date)}
+                {!decide && ", " + m.date.slice(0, 4)}
               </option>
             ))}
           </select>
         </label>
-        <div className="compact-only">
-          <Status state={status} />
-        </div>
+        {decide && (
+          <div className="compact-only">
+            <Status person={person} state={status} past={wentAheadWithout} />
+          </div>
+        )}
       </div>
-      {mode === "reply" && active ? (
+      {error && <p role="alert">{error}</p>}
+      {wentAheadWithout ? (
+        <h3 className={decide ? "desktop-only" : undefined}>{pastLabel}</h3>
+      ) : mode === "reply" && active ? (
         <>
           {latest?.type === "follow_up" && <p>{latest.text}</p>}
           <div>
-            <label htmlFor="manager-reply">Your reply</label>
-            <textarea id="manager-reply" rows={2} value={draft} onChange={(e) => setDraft(e.target.value)} />
+            <label htmlFor="manager-reply">{decide ? "The " + recipient + "’s reply" : "Your reply"}</label>
+            <textarea
+              id="manager-reply"
+              maxLength={2000}
+              disabled={busy}
+              rows={decide ? 1 : 2}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+            />
           </div>
-          <button className="primary" disabled={!draft.trim()} onClick={() => submit(draft)}>
-            Send reply
-          </button>
-          {confirm}
+          <small className="notice">
+            If the {person} asks for a signed version, your words go to Sign-Speak.
+          </small>
+          <div className="send">
+            <button
+              className="primary"
+              disabled={busy || !draft.trim()}
+              onClick={() => post({ type: "reply", text: draft })}
+            >
+              {busy ? "Sending…" : "Send reply"}
+            </button>
+            {confirm}
+          </div>
         </>
       ) : mode === "confirm" && active ? (
         <form
@@ -127,19 +214,18 @@ export function Manager({
           onSubmit={(e) => {
             e.preventDefault();
             if (!provider.trim()) return;
-            post({ type: "booking", by: "manager", humanInterpreter: true, provider: provider.trim() });
-            setMode("result");
+            post({ type: "booking", provider: provider.trim() });
           }}
         >
           <h3>Confirm the booking</h3>
           <label>
             Interpreter or agency name
-            <input required value={provider} onChange={(e) => setProvider(e.target.value)} />
+            <input required maxLength={120} value={provider} onChange={(e) => setProvider(e.target.value)} />
           </label>
           <label key={meeting.id} className="check">
             <input type="checkbox" required />I confirm a human ASL interpreter is booked for {date}.
           </label>
-          <button className="primary" disabled={!provider.trim()}>
+          <button className="primary" disabled={busy || !/\p{L}{2}/u.test(provider)}>
             Confirm booking
           </button>
           <button type="button" onClick={() => setMode(asked ? "result" : "reply")}>
@@ -150,16 +236,16 @@ export function Manager({
         <div className="stack" aria-live="polite">
           {status === "booked" && booking ? (
             <>
-              <h3 className="success">{labels[status]}</h3>
-              <p>
-                {date}
-                <br />
-                Provided by {booking.provider}
-              </p>
+              <h3 className={decide ? "success desktop-only" : "success"}>{labels[status]}</h3>
+              <div className="confirmed">
+                <strong>
+                  {date}, {time}
+                </strong>
+                <p>Provided by {booking.provider}</p>
+              </div>
               <button
-                onClick={() =>
-                  post({ type: "booking_cancelled", by: "manager", text: "The booking was cancelled." })
-                }
+                disabled={busy}
+                onClick={() => post({ type: "booking_cancelled", text: "The booking was cancelled." })}
               >
                 Report cancellation
               </button>
@@ -167,17 +253,17 @@ export function Manager({
           ) : status === "your_decision" ? (
             <>
               <p className="outgoing">{answer?.text}</p>
-              <h3 className={decide ? "desktop-only" : undefined}>Waiting for the worker to decide</h3>
+              <h3 className={decide ? "desktop-only" : undefined}>Waiting for the {person} to decide</h3>
               {decide && (
                 <button className="compact-only primary" onClick={decide}>
-                  Review the offer as the worker
+                  Review the offer as the {person}
                 </button>
               )}
             </>
           ) : !active ? (
             <h3>
               {status === "agreed_other"
-                ? "The worker accepted your offer for this meeting."
+                ? "The " + person + " accepted your offer for this meeting."
                 : labels[status]}
             </h3>
           ) : (
@@ -187,12 +273,12 @@ export function Manager({
                 <>
                   <p className="outgoing">{answer.text}</p>
                   <h3>{latest.text}</h3>
-                  {answer.reading.kind === "checking" && (
+                  {reading.kind === "checking" && (
                     <form
                       className="stack"
                       onSubmit={(e) => {
                         e.preventDefault();
-                        post({ type: "promise", by: "manager", answerBy: deadline });
+                        post({ type: "promise", answerBy: deadline });
                       }}
                     >
                       <label>
@@ -200,48 +286,50 @@ export function Manager({
                         <input
                           type="date"
                           required
-                          min={today()}
+                          min={view.today}
                           max={meeting.date}
                           value={deadline}
                           onChange={(e) => setDeadline(e.target.value)}
                         />
                       </label>
-                      <button className="primary">Save date</button>
+                      <button className="primary" disabled={busy}>
+                        Confirm date
+                      </button>
                     </form>
                   )}
-                  {answer.reading.kind === "refused" && answer.reading.missing.length > 0 && (
+                  {reading.kind === "refused" && reading.missing.length > 0 && (
                     <form
                       className="stack"
                       onSubmit={(e) => {
                         e.preventDefault();
                         post({
                           type: "reply",
-                          by: "manager",
                           text: [reason, decider].filter(Boolean).join("\n"),
-                          reading: { kind: "refused", missing: [] },
                         });
                       }}
                     >
-                      {answer.reading.missing.includes("reason") && (
+                      {reading.missing.includes("reason") && (
                         <label>
                           Reason
                           <input required value={reason} onChange={(e) => setReason(e.target.value)} />
                         </label>
                       )}
-                      {answer.reading.missing.includes("who_decides") && (
+                      {reading.missing.includes("who_decides") && (
                         <label>
                           Who decides?
                           <input required value={decider} onChange={(e) => setDecider(e.target.value)} />
                         </label>
                       )}
+                      <small>If the {person} asks for a signed version, your words go to Sign-Speak.</small>
                       <button
                         className="primary"
                         disabled={
-                          (answer.reading.missing.includes("reason") && !reason.trim()) ||
-                          (answer.reading.missing.includes("who_decides") && !decider.trim())
+                          busy ||
+                          (reading.missing.includes("reason") && !reason.trim()) ||
+                          (reading.missing.includes("who_decides") && !decider.trim())
                         }
                       >
-                        Save answer
+                        Send answer
                       </button>
                     </form>
                   )}
@@ -250,13 +338,13 @@ export function Manager({
               {!asked && (
                 <h3>
                   {latest?.type === "promise"
-                    ? "Answer due " + dayLabel(latest.answerBy)
+                    ? "Answer due " + dayLabel(latest.answerBy!)
                     : latest?.type === "decision"
-                      ? "The worker still needs an ASL interpreter."
+                      ? "The " + person + " still needs an ASL interpreter."
                       : "No booking confirmed."}
                 </h3>
               )}
-              {(!asked || !["checking", "refused"].includes(answer.reading.kind)) && confirm}
+              {(!asked || !["checking", "refused"].includes(reading.kind)) && confirm}
               <button onClick={() => setMode("reply")}>Write another reply</button>
             </>
           )}
@@ -266,14 +354,47 @@ export function Manager({
   );
 }
 
+export function RealManager({ token }: { token: string }) {
+  const { view, update, error } = usePrivateView(token, api.getManager);
+  const [choice, select] = useState("");
+  const selected =
+    choice ||
+    view?.meetings.find((m) => m.date >= view.today && ["asked", "still_asking"].includes(m.status))?.id ||
+    view?.meetings[0].id;
+  if (!view || !selected) return <Opening error={error} />;
+  async function send(id: string, action: api.ManagerAction) {
+    const meetingIds = [id];
+    select(id);
+    switch (action.type) {
+      case "booking":
+        update(await api.book(token, { meetingIds, provider: action.provider, humanInterpreter: true }));
+        break;
+      case "booking_cancelled":
+        update(await api.cancelBooking(token, { meetingIds, text: action.text }));
+        break;
+      case "promise":
+        update(await api.promiseDate(token, { meetingIds, answerBy: action.answerBy }));
+        break;
+      case "reply":
+        update((await api.sendReply(token, { meetingIds, text: action.text })).view);
+        break;
+    }
+  }
+  return (
+    <main className="preview">
+      {error && <p role="alert">{error}</p>}
+      <Manager key={selected} {...{ token, view, selected, select, send }} />
+    </main>
+  );
+}
+
 export function ReplyPreview({ linkKey, initial }: { linkKey: string; initial: string }) {
   const [selected, select] = useState(initial);
-  const [data, setData] = useState<ManagerData>();
+  const [view, setView] = useState<api.ManagerView>();
   const [expired, setExpired] = useState(false);
-  const [watch, setWatch] = useState(false);
-  const connection = useRef<ReturnType<typeof joinPreview> | null>(null);
+  const connection = useRef<ReturnType<typeof api.joinPreview>>(null);
   useEffect(() => {
-    const channel = joinPreview(linkKey, setData);
+    const channel = api.joinPreview(linkKey, setView);
     connection.current = channel;
     const timer = setTimeout(() => setExpired(true), 2500);
     return () => {
@@ -281,31 +402,15 @@ export function ReplyPreview({ linkKey, initial }: { linkKey: string; initial: s
       channel.close();
     };
   }, [linkKey]);
-  const meeting = meetings.find((m) => m.id === selected);
-  if (!data || !meeting)
-    return (
-      <main className="preview">
-        <p role="status">
-          {expired
-            ? "This link needs the original board open in the same browser. Ask the worker for a new link."
-            : "Opening the request…"}
-        </p>
-      </main>
-    );
+  if (!view)
+    return <Opening error={expired ? "This link needs the original board open in the same browser." : ""} />;
   return (
     <main className="preview">
       <Manager
-        key={meeting.id}
-        meeting={meeting}
-        status={data.states[selected]}
-        requestText={data.text}
-        events={data.events.filter((e) => e.meetingIds.includes(selected))}
-        select={select}
-        post={(entry) => connection.current?.post({ type: "post", id: selected, entry })}
-        reply={(text) => connection.current?.post({ type: "reply", id: selected, text })}
-        viewVideo={data.video ? () => setWatch(!watch) : undefined}
+        key={selected}
+        {...{ view, selected, select }}
+        send={(id, action) => connection.current?.post(id, action)}
       />
-      {watch && data.video && <Player source={data.video} label={data.text} generated={data.generated} />}
     </main>
   );
 }

@@ -1,8 +1,9 @@
 import clips from "@/data/sample-clips.json";
 import { listMeetings, factsMatch } from "./demo-engine";
-import type { MeetingStatus, RecordEvent } from "@/lib/types";
+import type { Line } from "./api";
+import type { MeetingStatus, RecordEvent, Series, Setting } from "@/lib/types";
 
-export const meetings = listMeetings({
+export const sampleSeries: Series = {
   name: "Team meetings",
   place: "Online",
   weekdays: [2, 4],
@@ -10,16 +11,37 @@ export const meetings = listMeetings({
   lastDate: "2027-01-31",
   startTime: "09:00",
   endTime: "09:30",
-});
+};
 
 const checked = clips.map((clip) => ({
   text: clip.text,
   id: clip.id,
+  readBack: clip.readBack.text,
   video: clip.video,
   shown: clip.shown && factsMatch(clip.text, clip.readBack.text).ok,
 }));
 export const sample = checked.find((c) => c.id === "request")!;
-export const initialText = sample.text;
+export const sampleLines: Line[] = sample.text.split(/(?<=\.) /).map((text, i) => ({
+  start: i ? 4 : 0,
+  end: i ? 8.05 : 4,
+  text,
+}));
+export const heldBooking = checked.find((c) => c.id === "reply-booked")!;
+export const roles = {
+  work: { person: "worker", recipient: "manager", name: "Work meeting", example: "Team meetings" },
+  school: {
+    person: "parent",
+    recipient: "teacher",
+    name: "School meeting",
+    example: "Parent and teacher meetings",
+  },
+  public: {
+    person: "attendee",
+    recipient: "organizer",
+    name: "Public meeting",
+    example: "Community meetings",
+  },
+};
 
 export function replyClip(text: string) {
   const normalize = (value: string) =>
@@ -49,12 +71,12 @@ export function formatTime(time: string) {
   return `${Number(hour) % 12 || 12}:${minute} ${Number(hour) < 12 ? "am" : "pm"}`;
 }
 
-export function stamp(at: string) {
+export function stamp(at: string, timeZone: string) {
   return new Date(at)
     .toLocaleString("en-US", {
       dateStyle: "medium",
       timeStyle: "short",
-      timeZone: "America/Toronto",
+      timeZone,
     })
     .replace("AM", "am")
     .replace("PM", "pm");
@@ -70,18 +92,18 @@ export function eventFor(ids: string[], entry: Entry): RecordEvent {
   return { ...entry, at: new Date().toISOString(), meetingIds: ids, id: crypto.randomUUID() };
 }
 
-export type Request = { text: string; signed: boolean; sample: boolean; video?: Blob; share: boolean };
-export const initialRequest: Request = { text: initialText, signed: true, sample: true, share: false };
+export type Request = { lines: Line[]; share: boolean; series: Series; setting: Setting };
+export const initialRequest: Request = {
+  lines: sampleLines,
+  share: true,
+  series: sampleSeries,
+  setting: "work",
+};
 
 export function firstEvent(request: Request): RecordEvent {
   return eventFor(
-    meetings.map((m) => m.id),
-    {
-      type: "request",
-      by: "worker",
-      text: request.text,
-      signed: request.signed,
-    },
+    listMeetings(request.series).map((m) => m.id),
+    { type: "request", by: "worker", text: request.lines.map((l) => l.text).join(" "), signed: true },
   );
 }
 

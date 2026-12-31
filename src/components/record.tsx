@@ -1,10 +1,9 @@
 import { nextFollowUp, recordAsCsv } from "./demo-engine";
-import { managerLink } from "./api";
+import { downloadRecord, messageOf, type Plan, type FollowUp as Schedule } from "./api";
 import { useState } from "react";
-import type { RecordEvent } from "@/lib/types";
-import { dayLabel, eventText, meetings, stamp, today } from "./series";
+import type { RecordEvent, Meeting, Setting } from "@/lib/types";
+import { dayLabel, eventText, roles, stamp } from "./series";
 
-const authors = { worker: "The worker", manager: "The manager", app: "Still Asking" };
 const actions = {
   request: "requested",
   reply: "replied",
@@ -16,20 +15,44 @@ const actions = {
   follow_up: "prepared a follow-up",
   stopped: "stopped follow-ups",
 };
-function heading(event: RecordEvent) {
+function heading(event: RecordEvent, meetings: Meeting[], setting: Setting) {
+  const { person, recipient } = roles[setting];
+  const authors = { worker: "The " + person, manager: "The " + recipient, app: "Still Asking" };
   const dates = meetings.filter((m) => event.meetingIds.includes(m.id)).map((m) => dayLabel(m.date, true));
-  if (event.type === "request") return "The worker’s request for all " + dates.length + " meetings";
+  if (event.type === "request")
+    return (
+      authors.worker + "’s request for " + dates.length + (dates.length === 1 ? " meeting" : " meetings")
+    );
   return authors[event.by] + " " + actions[event.type] + " for " + dates.join(", ");
 }
 
-export function History({ events }: { events: RecordEvent[] }) {
-  function save() {
-    const body = recordAsCsv(meetings, events, "America/Toronto");
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([body], { type: "text/csv;charset=utf-8" }));
-    link.download = "still-asking.csv";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+export function History({
+  events,
+  meetings,
+  timeZone,
+  setting,
+  token,
+}: {
+  events: RecordEvent[];
+  meetings: Meeting[];
+  timeZone: string;
+  setting: Setting;
+  token?: string;
+}) {
+  const [error, setError] = useState("");
+  async function save() {
+    try {
+      const body = token
+        ? await downloadRecord(token)
+        : new Blob([recordAsCsv(meetings, events, timeZone)], { type: "text/csv;charset=utf-8" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(body);
+      link.download = "still-asking.csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch (err) {
+      setError(messageOf(err));
+    }
   }
   return (
     <>
@@ -37,11 +60,14 @@ export function History({ events }: { events: RecordEvent[] }) {
         <button onClick={save}>Download record</button>
         <button onClick={() => window.print()}>Print</button>
       </div>
+      {error && <p role="alert">{error}</p>}
       <ol className="log">
         {events.map((event) => (
           <li key={event.id}>
-            <small>{stamp(event.at)} ET</small>
-            <strong>{heading(event)}</strong>
+            <small>
+              {stamp(event.at, timeZone)} {timeZone === "America/Toronto" ? "ET" : timeZone}
+            </small>
+            <strong>{heading(event, meetings, setting)}</strong>
             <p>{eventText(event)}</p>
           </li>
         ))}
@@ -50,20 +76,30 @@ export function History({ events }: { events: RecordEvent[] }) {
   );
 }
 
-export type Plan = { afterWeekdays: number; words: string };
-
 export function FollowUp({
   plan,
   events,
-  meetingId,
+  meeting,
+  day,
+  link,
+  recipient,
+  timeZone,
+  scheduled,
+  busy,
   save,
   stop,
   prepare,
 }: {
-  plan?: Plan;
+  plan?: Partial<Plan>;
   events: RecordEvent[];
-  meetingId: string;
-  save: (plan: Plan) => void;
+  meeting: Meeting;
+  day: string;
+  link?: string;
+  recipient: string;
+  timeZone: string;
+  scheduled?: Schedule[];
+  busy: boolean;
+  save: (plan: Plan) => Promise<boolean>;
   stop: () => void;
   prepare: (text: string) => void;
 }) {
@@ -71,28 +107,31 @@ export function FollowUp({
   const [words, setWords] = useState(plan?.words ?? "I am asking again about an ASL interpreter.");
   const [editing, setEditing] = useState(!plan);
   const [error, setError] = useState("");
-  const meeting = meetings.find((m) => m.id === meetingId)!;
-  const link = managerLink(events[0].id, meetingId);
-  const next = nextFollowUp(meeting, events, today(), {
-    timeZone: "America/Toronto",
-    words,
-    afterWeekdays: delay,
-  });
+  const next =
+    scheduled && !editing
+      ? scheduled[0]
+      : nextFollowUp(meeting, events, day, { timeZone, words, afterWeekdays: delay });
   const promise = events.findLast((e) => e.type === "promise");
   return (
     <div className="stack">
-      <h3>{dayLabel(meeting.date)}</h3>
+      <h3>{scheduled && !editing ? "All open meetings" : dayLabel(meeting.date)}</h3>
       <p>Still Asking prepares the message. You send it yourself. Email isn’t sent automatically.</p>
-      <div>
+      {link && (
+        <div>
+          <p>
+            {scheduled ? "You can " : "In this browser, "}
+            <a href={link} target="_blank" rel="noopener">
+              open the {recipient}’s reply page
+            </a>{" "}
+            {scheduled ? "" : "while this board is open."}
+          </p>
+        </div>
+      )}
+      {promise && (
         <p>
-          In this browser,{" "}
-          <a href={link} target="_blank" rel="noopener">
-            open the manager’s reply page
-          </a>{" "}
-          while this board is open.
+          The {recipient} promised an answer by {dayLabel(promise.answerBy)}.
         </p>
-      </div>
-      {promise && <p>The manager promised an answer by {dayLabel(promise.answerBy)}.</p>}
+      )}
       {editing && (
         <>
           <label>
@@ -107,22 +146,21 @@ export function FollowUp({
           </label>
           <label>
             Opening words
-            <textarea rows={2} value={words} onChange={(e) => setWords(e.target.value)} />
+            <textarea rows={2} maxLength={500} value={words} onChange={(e) => setWords(e.target.value)} />
           </label>
           <small>
-            One plan covers all open meetings. If the manager promises a date, wait until the day after.
+            One plan covers all open meetings. If the {recipient} promises a date, wait until the day after.
           </small>
         </>
       )}
       {next ? (
         <>
-          <strong>
-            {next.due <= today() ? "Follow-up ready" : "Next follow-up on " + dayLabel(next.due)}
-          </strong>
+          <strong>{next.due <= day ? "Follow-up ready" : "Next follow-up on " + dayLabel(next.due)}</strong>
           <p>{next.text}</p>
-          {!editing && next.due <= today() && (
+          {!editing && link && next.due <= day && (
             <button
               className="primary"
+              disabled={busy}
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(next.text + "\n" + link);
@@ -143,10 +181,9 @@ export function FollowUp({
       {editing ? (
         <button
           className="primary"
-          disabled={!words.trim()}
-          onClick={() => {
-            save({ afterWeekdays: delay, words });
-            setEditing(false);
+          disabled={busy || !words.trim()}
+          onClick={async () => {
+            if (await save({ afterWeekdays: delay, words })) setEditing(false);
           }}
         >
           Approve plan
@@ -154,7 +191,9 @@ export function FollowUp({
       ) : (
         <button onClick={() => setEditing(true)}>Edit plan</button>
       )}
-      <button onClick={stop}>Stop asking for all open meetings</button>
+      <button disabled={busy} onClick={stop}>
+        Stop asking for all open meetings
+      </button>
     </div>
   );
 }

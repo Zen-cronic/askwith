@@ -62,7 +62,7 @@ dd {
 }
 h1 {
   font-size: clamp(30px, 3.13vw, 45px);
-  margin: 24px 0 26px;
+  margin: 16px 0 18px;
   letter-spacing: -0.024em;
   text-wrap: balance;
 }
@@ -85,7 +85,7 @@ textarea {
 }
 button,
 select,
-input:not([type="checkbox"]),
+input:not([type="checkbox"], [type="range"]),
 textarea {
   min-height: 44px;
   border: 1px solid var(--line);
@@ -95,7 +95,7 @@ textarea {
 }
 textarea,
 select,
-input:not([type="checkbox"]) {
+input:not([type="checkbox"], [type="range"]) {
   width: 100%;
   margin-top: 6px;
   font-weight: 450;
@@ -349,7 +349,7 @@ video {
 }
 .totals {
   display: grid;
-  grid-template-columns: 19% 35% 23% 23%;
+  grid-template-columns: 17% 32% 22% 29%;
   border-top: 1px solid var(--line);
   margin-top: 20px;
   padding-top: 14px;
@@ -428,9 +428,7 @@ dd {
   width: 100%;
   font-size: 16px;
 }
-.phone button + button {
-  margin-top: -10px;
-}
+
 .success {
   color: var(--booked);
 }
@@ -495,7 +493,7 @@ body:has(dialog[open]) {
     min-height: 66px;
   }
   h1 {
-    margin: 20px 0 24px;
+    margin: 14px 0 16px;
   }
   h2 {
     font-size: 24px;
@@ -577,8 +575,7 @@ body:has(dialog[open]) {
     gap: 14px;
     border-radius: 16px;
   }
-  .phone::before,
-  .phone .incoming:not(:has(button)) {
+  .phone::before {
     display: none;
   }
   .phone h2 {
@@ -627,9 +624,7 @@ body:has(dialog[open]) {
   .phone select {
     margin: 0;
   }
-  .phone button + button {
-    margin-top: -6px;
-  }
+
   .compact-only {
     display: block;
   }
@@ -781,26 +776,6 @@ body:has(dialog[open]) {
     border: 0;
   }
 }
-.preview {
-  margin: 24px auto;
-  width: min(430px, 94%);
-}
-.preview .incoming {
-  display: block !important;
-}
-.preview .player {
-  margin-top: 16px;
-}
-.preview .phone {
-  border-width: 2px;
-  border-radius: 18px;
-}
-.preview .phone::before {
-  display: none;
-}
-.preview:has(video) .incoming button {
-  margin-top: 8px;
-}
 a {
   color: var(--focus);
   display: inline-flex;
@@ -816,9 +791,7 @@ a {
 .phone {
   grid-template-columns: minmax(0, 1fr);
 }
-.phone .incoming button {
-  margin-top: 8px;
-}
+
 .phone .stack {
   gap: 18px;
 }
@@ -838,27 +811,11 @@ a {
   }
 }
 @media (max-width: 900px) {
-  .desktop-only,
-  .response strong,
-  .response p {
+  .desktop-only {
     display: none;
-  }
-  .response div:not(:has(small)) {
-    display: none;
-  }
-  .response {
-    justify-content: end;
   }
   .response button {
     width: 100%;
-  }
-  .phone .incoming:has(button) p,
-  .phone .incoming:has(button) strong {
-    display: none;
-  }
-  .preview .phone .incoming:has(button) p,
-  .preview .phone .incoming:has(button) strong {
-    display: block;
   }
   .request:has([data-playing="true"]) {
     flex-wrap: wrap;
@@ -875,5 +832,652 @@ a {
   .when select,
   .when .status {
     border-radius: 6px;
+  }
+}
+
+/* Signing stays unobstructed. Controls and captions have their own rows. */
+.controls,
+.send,
+.settings,
+.methods,
+.pairs,
+.days {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.controls {
+  width: 100%;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+.controls button:only-child {
+  grid-column: 1/-1;
+}
+input[type="range"] {
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+.player {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.player video {
+  aspect-ratio: 4/3;
+}
+.caption {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-height: 3.5em;
+  padding: 6px 12px;
+  text-align: center;
+  background: var(--paper);
+  border-radius: 0 0 8px 8px;
+  font-weight: 550;
+}
+.phone .player {
+  gap: 0;
+}
+.phone .player:has(.caption) video {
+  border-radius: 10px 10px 0 0;
+}
+.phone .player video {
+  max-height: min(29vh, 260px);
+}
+.phone .controls {
+  margin-top: 6px;
+  gap: 14px;
+}
+.phone .controls button {
+  min-height: 40px;
+  padding: 6px 12px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.phone .player small {
+  margin-top: 5px;
+  justify-self: start;
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+  min-height: 32px;
+  display: list-item;
+  padding: 4px 0;
+}
+.transcript {
+  font-size: 14px;
+}
+.transcript p {
+  padding: 6px 0;
+}
+@media (min-width: 901px) {
+  .workspace .transcript {
+    display: none;
+  }
+}
+.workspace .phone {
+  gap: 8px;
+  padding: 12px 22px 16px;
+}
+.workspace .phone h2 {
+  font-size: 25px;
+}
+.workspace .picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.workspace .picker select {
+  margin: 0;
+}
+.send {
+  grid-template-columns: 0.9fr 1.25fr;
+  gap: 8px;
+}
+.phone .send button {
+  padding: 8px 5px;
+  font-size: 15px;
+}
+.phone .notice {
+  font-size: 14px;
+}
+.workspace .phone[data-mode="result"],
+.workspace .phone[data-mode="confirm"] {
+  gap: 18px;
+  padding-block: 18px 24px;
+}
+.workspace .phone .stack {
+  gap: 14px;
+}
+.request .player,
+.request .poster {
+  width: 26%;
+  flex: none;
+}
+.request .poster {
+  border-radius: 10px;
+}
+.board-title {
+  flex-wrap: wrap;
+}
+.board-title span,
+.details {
+  overflow-wrap: anywhere;
+}
+.remove {
+  display: flex;
+  justify-content: flex-end;
+  padding: 24px 0 14px;
+}
+.remove button {
+  color: var(--error);
+}
+footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  padding: 16px 0 24px;
+}
+.held {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.held dl {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+}
+.held dt {
+  font-weight: 700;
+}
+.held dd {
+  font: inherit;
+  letter-spacing: normal;
+  order: initial;
+  overflow-wrap: anywhere;
+}
+.response .held {
+  flex: 1 0 100%;
+}
+.response .sign-action {
+  flex: 0 1 auto;
+}
+.response .sign-action:has(video) {
+  flex-basis: 100%;
+}
+.sign-action .player {
+  max-width: 420px;
+  margin: auto;
+}
+[data-state="past"] .status {
+  background: var(--paper);
+  border-style: solid;
+  font-size: 14px;
+}
+[data-state="past"] .status::after {
+  display: none;
+}
+[data-state="past"] .status svg {
+  display: none;
+}
+.private .share {
+  grid-area: 1/2/3;
+  background: var(--panel);
+  padding: 24px;
+  border-radius: 16px;
+}
+.share button {
+  width: 100%;
+}
+.finished {
+  max-width: 570px;
+  margin: 12vh auto;
+  display: grid;
+  gap: 18px;
+}
+.finished h1 {
+  margin: 0;
+}
+.preview {
+  margin: 16px auto;
+  width: min(510px, 100%);
+}
+.preview .phone {
+  gap: 10px;
+  border-width: 2px;
+  border-radius: 18px;
+  padding: 20px;
+}
+.preview .phone::before {
+  display: none;
+}
+.preview .phone .player video {
+  max-height: min(34vh, 310px);
+}
+@media (min-width: 901px) and (max-height: 800px) {
+  .preview {
+    margin: 6px auto;
+  }
+  .preview .phone {
+    padding: 12px 16px;
+    gap: 7px;
+  }
+}
+.preview .picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.preview select {
+  margin: 0;
+}
+.preview .details {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.preview .details small {
+  margin-left: auto;
+}
+.preview .transcript {
+  margin-top: -6px;
+}
+.preview .phone .stack {
+  gap: 12px;
+}
+
+/* Request intake */
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+.methods {
+  margin-top: 12px;
+  grid-template-columns: 1.2fr 1fr;
+}
+.settings {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.days {
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.days button,
+.settings button {
+  padding: 6px 3px;
+}
+.composer button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+dialog:has(.compose-body .facts) {
+  width: min(950px, calc(100% - 32px));
+}
+.compose-body {
+  display: grid;
+  gap: 28px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+}
+.compose-body:has(.facts) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.compose-body .player video {
+  max-height: 27vh;
+}
+.compose-body .controls button {
+  padding: 6px 10px;
+  min-height: 40px;
+}
+.compose-body .player,
+.compose-body .stack {
+  gap: 10px;
+}
+.compose-body .facts {
+  gap: 16px;
+}
+.compose-body h3 {
+  margin-bottom: 4px;
+}
+.compose-body textarea {
+  padding: 8px;
+}
+.lines {
+  display: grid;
+  gap: 8px;
+  max-height: 28vh;
+  overflow: auto;
+  padding: 6px;
+  margin: -6px;
+}
+.lines label[data-current="true"] textarea {
+  background: var(--waiting);
+  border-color: var(--ink);
+}
+.mismatch {
+  padding: 12px;
+  background: var(--waiting);
+}
+.mismatch small {
+  margin-top: 6px;
+}
+dialog:has(.compose-body) header {
+  margin-bottom: 12px;
+}
+@media (min-width: 901px) and (max-height: 800px) {
+  .workspace .phone {
+    padding: 10px 16px 16px;
+    gap: 8px;
+  }
+  .workspace .phone h2 {
+    font-size: 22px;
+  }
+  .workspace .phone .player video {
+    max-height: 25vh;
+  }
+  .workspace .phone textarea {
+    min-height: 44px;
+    height: 44px;
+    padding: 8px 12px;
+  }
+  .workspace .phone .notice,
+  .phone .player small {
+    font-size: 13px;
+  }
+  .workspace .phone .send button {
+    min-height: 44px;
+  }
+  .workspace .phone .controls button {
+    min-height: 36px;
+  }
+  .request .player,
+  .request .poster {
+    width: 25%;
+  }
+  .status {
+    min-height: 44px;
+  }
+  .held {
+    font-size: 14px;
+    padding-top: 8px;
+  }
+  .held dl {
+    gap: 4px 10px;
+  }
+  .board-title {
+    margin: 12px 0;
+  }
+}
+@media (max-width: 900px) {
+  .workspace .phone,
+  .workspace .phone[data-mode] {
+    padding: 14px;
+    gap: 8px;
+  }
+  .workspace .phone h2 {
+    font-size: 22px;
+  }
+  .workspace .picker {
+    display: block;
+  }
+  .workspace .request:has(+ .phone[data-mode="reply"]),
+  .with-hold .request {
+    display: none;
+  }
+  .workspace .transcript {
+    margin: -5px 0;
+  }
+  .workspace .phone[data-mode="reply"] video {
+    max-height: 26vh;
+  }
+  .board > .held {
+    order: -2;
+    margin-top: 0;
+  }
+  .workspace:not(.private) .response > div:first-child {
+    display: none;
+  }
+  .workspace .phone .send button {
+    min-height: 44px;
+  }
+  .response .sign-action {
+    flex-basis: 100%;
+  }
+  .preview .phone {
+    border: none;
+    border-radius: 0;
+    padding: 16px;
+  }
+  .preview {
+    margin: 0 auto;
+  }
+  .preview .when {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview .when select {
+    font-size: 16px;
+    border-radius: 8px;
+  }
+  .preview .picker {
+    display: block;
+  }
+  .preview .details small {
+    margin-left: 0;
+  }
+  .preview .player video {
+    max-height: 34vh;
+  }
+  .private .share {
+    order: 2;
+  }
+  .private .request {
+    flex-wrap: wrap;
+  }
+  .private .request .player {
+    width: 100%;
+  }
+  .request .player,
+  .request .poster {
+    width: 34%;
+  }
+}
+@media (max-width: 760px) {
+  .compose-body:has(.facts) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compose-body {
+    gap: 20px;
+  }
+  .facts {
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .days {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .days button {
+    flex: auto;
+    min-width: 38px;
+    font-size: 14px;
+  }
+  .pairs input {
+    padding: 8px 5px;
+  }
+  .methods button {
+    padding: 8px;
+  }
+}
+@media (max-width: 460px) {
+  .preview .when select {
+    font-size: 16px;
+    border-radius: 8px;
+    padding: 8px;
+    width: 100%;
+  }
+
+  .methods {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .settings button {
+    font-size: 14px;
+  }
+  .phone .player small {
+    font-size: 13px;
+  }
+  .phone .send button {
+    font-size: 14px;
+  }
+  .compose-body .facts {
+    gap: 12px;
+  }
+  .days {
+    display: grid;
+    gap: 2px;
+  }
+  .days button {
+    min-width: 0;
+    font-size: 13px;
+  }
+  .held dl {
+    grid-template-columns: auto;
+  }
+  .held dd {
+    margin-bottom: 6px;
+  }
+}
+@media print {
+  footer,
+  .remove {
+    display: none;
+  }
+}
+
+.button {
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.phone textarea {
+  field-sizing: content;
+  max-height: 8em;
+}
+.preview textarea {
+  min-height: 60px;
+}
+@media (min-width: 761px) {
+  .composer[data-step="review"] .compose-body:has(.facts) {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    align-items: stretch;
+  }
+  .composer[data-step="review"] .compose-body:has(.facts) .signing {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    align-items: start;
+    column-gap: 24px;
+    grid-template-rows: 1fr auto;
+  }
+  .composer[data-step="review"] .compose-body:has(.facts) .player {
+    grid-row: span 2;
+  }
+  .composer[data-step="review"] .facts {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 24px;
+    border-top: 1px solid var(--line);
+    padding-top: 12px;
+    align-items: end;
+  }
+  .composer[data-step="review"] .facts h3 {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0;
+  }
+  .composer[data-step="review"] .facts small {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  .composer[data-step="review"] .facts [role="alert"] {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 620px) {
+  h1 {
+    margin: 12px 0;
+  }
+  .workspace .phone .notice {
+    font-size: 13px;
+  }
+}
+
+.rejected {
+  color: var(--quiet);
+}
+.confirmed strong {
+  display: block;
+  margin-bottom: 6px;
+}
+.scope {
+  width: 100%;
+  font-size: 14px;
+}
+.preview .incoming p {
+  max-height: none;
+}
+.edit-facts {
+  display: none;
+}
+@media (max-width: 760px) {
+  .edit-facts {
+    display: block;
+  }
+  .edit-facts + .facts {
+    display: none;
+  }
+  .composer[data-step="review"] .compose-body {
+    gap: 10px;
+  }
+  .composer[data-step="review"] .signing {
+    gap: 6px;
+  }
+  .approval-actions {
+    gap: 8px;
+  }
+  .approval-actions button {
+    padding-inline: 8px;
+  }
+  .approval-actions button.primary {
+    width: 100%;
+  }
+  .compose-body .player video {
+    max-height: 24vh;
+  }
+  .composer:has(.edit-facts) {
+    gap: 10px;
   }
 }

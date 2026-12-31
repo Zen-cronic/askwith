@@ -1,30 +1,75 @@
 import { useEffect, useRef, useState } from "react";
-import { sample, type Request } from "./series";
-import { isBlockedSetting } from "./demo-engine";
-import { startCamera } from "./api";
+import { startCamera, type Line } from "./api";
+
+export const generatedLabel = "Computer-made signing. It may be wrong.";
+export const maxBytes = 4 * 1024 * 1024;
+export const tooLarge = "This clip is larger than 4 MB. Try a smaller video.";
+export const tooLong = "This clip is longer than 60 seconds. Try a shorter video.";
+export const unreadable = "We couldn’t read this clip. Try signing again or type instead.";
 
 export function Player({
   source,
-  generated = false,
+  generated,
   label,
+  lines,
+  onLine,
+  autoPlay,
+  fallback,
 }: {
   source: Blob | string;
   generated?: boolean;
   label: string;
+  lines?: Line[];
+  onLine?: (index: number) => void;
+  autoPlay?: boolean;
+  fallback?: string;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [started, setStarted] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [position, setPosition] = useState(0);
+  const showCaptions = !!lines?.length && !onLine;
   useEffect(() => {
     const el = ref.current!;
     const url = typeof source === "string" ? source : URL.createObjectURL(source);
     setFailed(false);
+    setStarted(false);
+    setEnded(false);
     el.src = url;
     return () => {
       el.pause();
       if (source instanceof Blob) URL.revokeObjectURL(url);
     };
   }, [source]);
+
+  useEffect(() => {
+    const el = ref.current!;
+    let frame = 0;
+    function sync() {
+      const time = el.currentTime;
+      setPosition(time);
+      const active = lines?.findLastIndex((line) => line.start <= time && time < line.end) ?? -1;
+      setIndex(active);
+      onLine?.(active);
+    }
+    function tick() {
+      sync();
+      if (!el.paused) frame = requestAnimationFrame(tick);
+    }
+    if (playing) tick();
+    el.addEventListener("seeked", sync);
+    el.addEventListener("timeupdate", sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      el.removeEventListener("seeked", sync);
+      el.removeEventListener("timeupdate", sync);
+    };
+  }, [playing, lines, onLine]);
+
   return (
     <div className="player" data-playing={playing}>
       <video
@@ -33,200 +78,197 @@ export function Player({
         playsInline
         preload="auto"
         aria-label={label}
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          setPlaying(true);
+          setStarted(true);
+          setEnded(false);
+        }}
         onPause={() => setPlaying(false)}
+        onEnded={() => setEnded(true)}
         onError={() => setFailed(true)}
         onLoadedMetadata={(e) => {
-          if (generated && !playing)
-            e.currentTarget.currentTime = Math.min(1.5, e.currentTarget.duration / 2);
+          const video = e.currentTarget;
+          setDuration(video.duration);
+          if (autoPlay && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+            void video.play().catch(() => {});
+          else if (generated) video.currentTime = Math.min(1.5, video.duration / 2);
         }}
       />
+      {showCaptions && (
+        <p className="caption" aria-label="Approved English">
+          {failed || ended ? fallback : !started ? lines[0].text : lines[index]?.text}
+        </p>
+      )}
       {failed ? (
         <p role="alert">Can’t play the video. Read the English instead.</p>
       ) : (
-        <button
-          onClick={() => {
-            const v = ref.current!;
-            if (playing) v.pause();
-            else {
-              if (v.dataset.started !== "yes" || v.ended) v.currentTime = 0;
-              v.dataset.started = "yes";
-              void v.play().catch(() => setFailed(true));
-            }
-          }}
-        >
-          {playing ? "Pause" : "Play"} ASL
-        </button>
+        <div className="controls">
+          <button
+            type="button"
+            onClick={() => {
+              const v = ref.current!;
+              if (playing) v.pause();
+              else {
+                if (!started || v.ended) v.currentTime = 0;
+                void v.play().catch(() => setFailed(true));
+              }
+            }}
+          >
+            {playing ? "Pause" : ended ? "Replay" : "Play"} ASL
+          </button>
+          {lines && Number.isFinite(duration) && duration > 0 && (
+            <input
+              type="range"
+              min={0}
+              max={duration}
+              step="0.01"
+              aria-label="Video position"
+              aria-valuetext={Math.round(position) + " seconds"}
+              value={started ? position : 0}
+              onChange={(e) => {
+                setStarted(true);
+                setEnded(false);
+                ref.current!.currentTime = Number(e.target.value);
+              }}
+            />
+          )}
+        </div>
       )}
-      {generated && <small>Computer-made signing. It may be wrong.</small>}
+      {generated && <small>{generatedLabel}</small>}
     </div>
   );
 }
 
-function Camera({ onDone, type }: { onDone: (file: Blob) => void; type: () => void }) {
+export function Camera({
+  onDone,
+  onError,
+  type,
+}: {
+  onDone: (file: Blob) => void;
+  onError: (error: string) => void;
+  type: () => void;
+}) {
   const video = useRef<HTMLVideoElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
-  const [phase, setPhase] = useState<"waiting" | "ready" | "recording" | "error">("waiting");
+  const [phase, setPhase] = useState<"waiting" | "ready" | "recording" | "stopping">("waiting");
+  const [seconds, setSeconds] = useState(60);
+  const callbacks = useRef({ onDone, onError });
+  callbacks.current = { onDone, onError };
   useEffect(() => {
     let active = true;
     let stream: MediaStream | undefined;
+    let timeout: number, counter: number;
+    const chunks: Blob[] = [];
+    let size = 0;
+    const fail = () => {
+      if (active) callbacks.current.onError("Camera unavailable. Check access or upload a video.");
+    };
     async function open() {
       try {
         stream = await startCamera();
         if (!active) return stream.getTracks().forEach((t) => t.stop());
         video.current!.srcObject = stream;
-        const rec = new MediaRecorder(stream);
+        const rec = new MediaRecorder(stream, { videoBitsPerSecond: 500000 });
         recorder.current = rec;
-        rec.ondataavailable = (e) => {
-          if (active && e.data.size) onDone(e.data);
-          else if (active) setPhase("error");
+        rec.onstart = () => {
+          const start = performance.now();
+          counter = window.setInterval(
+            () => setSeconds(Math.max(0, 60 - Math.floor((performance.now() - start) / 1000))),
+            250,
+          );
+          timeout = window.setTimeout(() => {
+            if (rec.state === "recording") rec.stop();
+          }, 59900);
         };
-        rec.onerror = () => setPhase("error");
+        rec.ondataavailable = (e) => {
+          if (!active || !e.data.size) return;
+          size += e.data.size;
+          if (size <= maxBytes) chunks.push(e.data);
+          else if (rec.state === "recording") rec.stop();
+        };
+        rec.onerror = fail;
+        rec.onstop = () => {
+          if (!active) return;
+          if (size > maxBytes || !size) callbacks.current.onError(size ? tooLarge : unreadable);
+          else callbacks.current.onDone(new Blob(chunks, { type: chunks[0].type || rec.mimeType }));
+        };
         setPhase("ready");
       } catch {
-        if (active) setPhase("error");
+        fail();
       }
     }
     void open();
     return () => {
       active = false;
+      clearTimeout(timeout);
+      clearInterval(counter);
       if (recorder.current?.state === "recording") recorder.current.stop();
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [onDone]);
+  }, []);
   return (
-    <>
-      {phase === "error" ? (
-        <p role="alert">Camera unavailable. Check camera access or type your message.</p>
-      ) : (
-        <video ref={video} muted autoPlay playsInline aria-label="Camera preview" />
-      )}
+    <div className="stack">
+      <video ref={video} muted autoPlay playsInline aria-label="Camera preview" />
+      <p>
+        {phase === "recording"
+          ? seconds + " seconds left"
+          : "Keep your hands and face in view. Up to 60 seconds, without sound."}
+      </p>
       <div className="actions">
         {phase === "ready" && (
           <button
             className="primary"
             onClick={() => {
-              recorder.current!.start();
-              setPhase("recording");
+              try {
+                recorder.current!.start(500);
+                setPhase("recording");
+              } catch {
+                onError(unreadable);
+              }
             }}
           >
             Record
           </button>
         )}
         {phase === "recording" && (
-          <button className="primary" onClick={() => recorder.current!.stop()}>
+          <button
+            className="primary"
+            onClick={() => {
+              setPhase("stopping");
+              if (recorder.current?.state === "recording") recorder.current.stop();
+            }}
+          >
             Stop recording
           </button>
         )}
         <button onClick={type}>Type instead</button>
       </div>
-    </>
+    </div>
   );
 }
 
-export function Composer({ approve, decision }: { approve: (request: Request) => void; decision?: boolean }) {
-  const [step, setStep] = useState<"consent" | "camera" | "review">("consent");
-  const [clip, setClip] = useState<Blob | "sample" | undefined>();
-  const [text, setText] = useState("");
-  const [share, setShare] = useState(false);
-  const [adult, setAdult] = useState(false);
-  const [agree, setAgree] = useState(false);
-  const [error, setError] = useState("");
-  function review(file?: Blob | "sample") {
-    setClip(file);
-    setShare(false);
-    setText(file === "sample" ? sample.text : "");
-    setStep("review");
-  }
-  const fileInput = useRef<HTMLInputElement>(null);
-  if (step === "camera") return <Camera onDone={review} type={() => review()} />;
-  if (step === "consent")
-    return (
-      <div className="stack">
-        <h3>Record in this browser</h3>
-        <p>Your video stays in this browser. Live translation is off.</p>
-        <label className="check">
-          <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} />
-          I’m 18 or older.
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />I agree to use
-          my video in this browser.
-        </label>
-        <small>
-          <strong>If you use live translation</strong>
-          <br />
-          Sign-Speak may keep your video and train on it with no end date.
-        </small>
-        <div className="actions methods">
-          <button className="primary" disabled={!adult || !agree} onClick={() => setStep("camera")}>
-            Open camera
-          </button>
-          <button onClick={() => review()}>Type instead</button>
-        </div>
-        <div className="actions">
-          <button disabled={!adult || !agree} onClick={() => fileInput.current?.click()}>
-            Upload video
-          </button>
-          <input
-            type="file"
-            hidden
-            accept="video/*"
-            ref={fileInput}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file?.type.startsWith("video/")) review(file);
-              else setError("Choose a video file.");
-            }}
-          />
-          {!decision && <button onClick={() => review("sample")}>Use sample</button>}
-        </div>
-        {error && <p role="alert">{error}</p>}
-      </div>
-    );
-  const source = clip === "sample" ? sample.shown && sample.video : clip;
-  return (
-    <div className="stack">
-      {source && <Player source={source} generated={clip === "sample"} label="Review signing" />}
-      {clip instanceof Blob && <p>Live translation is off. Type the English for this video.</p>}
-      <label>
-        {clip ? "Review the English" : decision ? "Your answer" : "Your request"}
-        <textarea rows={4} value={text} onChange={(e) => setText(e.target.value)} />
-      </label>
-      {!decision && isBlockedSetting(text) && (
-        <p role="alert">
-          This tool is for everyday meetings. Ask a person to arrange a qualified interpreter for this
-          setting.
-        </p>
-      )}
-      {!decision && (
-        <p>This replaces the current board and record for all eight January team meetings in this tab.</p>
-      )}
-      {clip && !decision && (
-        <label className="check">
-          <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
-          Share this video with the manager
-        </label>
-      )}
-      <div className="actions">
-        <button
-          className="primary"
-          disabled={!text.trim() || (!decision && isBlockedSetting(text))}
-          onClick={() =>
-            approve({
-              text,
-              signed: !!clip,
-              video: clip instanceof Blob ? clip : undefined,
-              sample: clip === "sample",
-              share,
-            })
-          }
-        >
-          {decision ? "Approve answer" : "Approve request"}
-        </button>
-        <button onClick={() => setStep("consent")}>{clip ? "Redo" : "Sign instead"}</button>
-        {clip && <button onClick={() => review()}>Type instead</button>}
-      </div>
-    </div>
-  );
+// Some browser-made WebM files have no duration header. Seeking to the end
+// asks the decoder for the last timestamp before any upload is allowed.
+export function durationOf(clip: Blob): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const v = document.createElement("video");
+    const url = URL.createObjectURL(clip);
+    const timer = setTimeout(() => finish(NaN), 10000);
+    function finish(seconds: number) {
+      clearTimeout(timer);
+      v.onloadedmetadata = v.onseeked = v.onerror = null;
+      URL.revokeObjectURL(url);
+      if (Number.isFinite(seconds) && seconds > 0) resolve(seconds);
+      else reject(new Error(unreadable));
+    }
+    v.preload = "metadata";
+    v.muted = true;
+    v.onloadedmetadata = () => {
+      if (Number.isFinite(v.duration)) return finish(v.duration);
+      v.onseeked = () => finish(Number.isFinite(v.duration) ? v.duration : v.currentTime);
+      v.currentTime = 1e6;
+    };
+    v.onerror = () => finish(NaN);
+    v.src = url;
+  });
 }
