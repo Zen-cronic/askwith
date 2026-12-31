@@ -43,7 +43,7 @@ const score = {
 // The very first run, before any change to the rules. Kept so the later score can be read beside it.
 const first = { rightFollowUp: 31, readAsBookedByMistake: 0, meetingsMarkedBooked: 0 };
 const changed =
-  "After the first run, a code review asked for two changes: saying that captions or notes are unavailable is no longer an offer, and \"I'll tell you by\" a date means they are checking. Nobody looked at which of these 40 replies were misread before making them.";
+  "After the first run, code reviews asked for three changes: saying that captions or notes are unavailable is no longer an offer, one \"unavailable\" covers every option in the same list, and \"I'll tell you by\" a date means they are checking. Nobody looked at which of these 40 replies were misread before making them.";
 
 const table = [
   `| ${rows.length} manager replies | Still Asking, first run | Still Asking, now | Keyword rule |`,

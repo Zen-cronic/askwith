@@ -119,7 +119,7 @@ function negationsIn(text: string): Fact[] {
   const { facts, rest } = scan(text);
   const ends = (pattern: RegExp) => [...rest.matchAll(pattern)].map((m) => m.index);
   const part = (marks: number[], at: number) => marks.filter((m) => m < at).length;
-  const [sentences, clauses] = [ends(/[.!?;\n]/g), ends(/[.!?;\n,]|\b(?:and|but)\b/g)];
+  const [sentences, clauses] = [ends(/[.!?;\n]/g), ends(/[.!?;\n,]|\b(?:and|but|while|whereas|although|though|yet)\b/g)];
   const when = facts.filter((f) => ["weekday", "date", "month", "day", "time"].includes(f.type));
   return facts.filter((f) => f.type === "negation").map((not) => {
     const nearest = (marks: number[]) => {

@@ -3,7 +3,7 @@ import type { Meeting, ReplyReading } from "./types.ts";
 
 // Plain rules, no language model. The kind only picks the next question. It can never book anything.
 
-const negated = /\b(not|no|never|nothing|none|nobody|without|unable|cannot|cant|dont|wont|isnt|hasnt|havent)\b|n't\b/;
+const negated = /\b(not|no|never|nothing|none|nobody|neither|nor|without|unable|cannot|cant|dont|wont|isnt|hasnt|havent)\b|n't\b/;
 
 // A coworker or relative who signs, in place of an interpreter
 const signers = [
@@ -11,10 +11,12 @@ const signers = [
   /\b(who|can|could|that|he|she|they|someone|somebody) (also )?signs?\b(?! (off|up|the|in|on|it|a|this)\b)|\bsigns (a (bit|little)|some|fluently|well)\b/,
   /\b(coworker|co-worker|colleague|teammate|team mate|friend|son|daughter|wife|husband|sister|brother|cousin|family member|relative|classmate) (\w+ ){0,6}(sign|signs|signing|interpret|asl)\b/,
 ];
+const captions = "captions?|captioning|closed caption\\w*|subtitles?|cart services?|transcripts?|transcription|speech[- ]to[- ]text|voice[- ]to[- ]text|dictation";
+const notes = "notes|note[- ]?takers?|summary|summaries|recap|write[- ]?up|slides|recording|recorded|meeting minutes|the minutes";
 const offers = [
   ...signers,
-  /\b(captions?|captioning|closed caption\w*|subtitles?|cart services?|transcripts?|transcription|speech[- ]to[- ]text|voice[- ]to[- ]text|dictation)\b/,
-  /\b(notes|note[- ]?takers?|summary|summaries|recap|write[- ]?up|slides|recording|recorded|meeting minutes|the minutes)\b/,
+  new RegExp(`\\b(${captions})\\b`),
+  new RegExp(`\\b(${notes})\\b`),
   /\b(lip[- ]?read\w*|whiteboard|write (it|things|everything|that|stuff) down|(type|typing) (it|things|everything|in|into)|in the chat|(translation|interpreting|sign language) app)\b/,
   /\b(sit|seat|seated) (\w+ ){0,3}(front|near|next to|close|beside)\b|\b(speak|talk) (\w+ )?(slowly|slower|clearly)\b/,
   /\b(skip|miss|sit out) (this|that|the|it)\b|\b(don't|do not) (have|need) to (come|attend|be there|join)\b|\bfill you in\b|\bcatch you up\b/,
@@ -73,9 +75,13 @@ function booked(sentence: string): boolean {
 // "Captions are unavailable", "captions won't work"
 const notAvailable = /^(?: (?!(?:if|when|because|since|as|unless|until|and|where)\b)[\w-]+){0,3} (?:unavailable|impossible|no longer|out of the question|not|(?:are|is|was|were|wo|ca|do|does|could|would)n't|cannot)\b/;
 
+// "Captions, notes and a transcript" is one list, and one "unavailable" or "can't" covers all of it. So only its first name is kept.
+const thing = `(?:(?:a|an|the|any|some|live|written|typed|meeting|video)\\s+)*(?:${captions}|${notes})`;
+const listed = new RegExp(`\\b(${thing})(?:(?:\\s*,\\s*(?:(?:and|or|nor)\\s+)?|\\s+(?:and|or|nor)\\s+)(?:also\\s+)?${thing}\\b)+`, "g");
+
 // "We can't do captions" is not an offer. "You don't have to come" is.
 const offered = (sentence: string) =>
-  clausesOf(sentence).some((clause) => offers.some((words) => {
+  clausesOf(sentence.replace(listed, "$1")).some((clause) => offers.some((words) => {
     const match = words.exec(clause);
     return match !== null && !negated.test(clause.slice(0, match.index)) && !notAvailable.test(clause.slice(match.index + match[0].length));
   }));

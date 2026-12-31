@@ -34,6 +34,8 @@ const blocked = [
   /\b(police|arrest(ed)?|jail|prison)\b/,
   /\b(emergency|emergencies|911|999|ambulance|paramedics?)\b/,
 ];
+// A person's own care stays blocked when it also says "team" or "staff".
+const ownCare = /\b(my|our (son|daughter|child|baby)'s) ((?!(and|or|our|the|team|staff)\b)[\w-]+ ){0,2}(medications?|medicines?|meds|prescriptions?|treatments?|symptoms|diagnosis|therapy|therapist|condition|illness|pregnancy|care (team|plan)|medical (team|staff|care|history|records?)|doctors?)\b|(?<!\bwater )\btreatment plan(s|ning)?\b/;
 const atMedicalPlace = new RegExp(`\\b(${medicalPlace})\\b`);
 const staffMeeting = /\b(staff|team|crew|employees?|department|all[- ]hands|stand-?up|shift)\b/;
 
@@ -41,5 +43,5 @@ const staffMeeting = /\b(staff|team|crew|employees?|department|all[- ]hands|stan
 // ordinary work meetings, so pass the name, place and words together.
 export function isBlockedSetting(text: string): boolean {
   const words = text.replace(/[\u2018\u2019]/g, "'").toLowerCase();
-  return blocked.some((setting) => setting.test(words)) || (atMedicalPlace.test(words) && !staffMeeting.test(words));
+  return blocked.some((setting) => setting.test(words)) || ownCare.test(words) || (atMedicalPlace.test(words) && !staffMeeting.test(words));
 }
