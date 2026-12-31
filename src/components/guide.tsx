@@ -220,7 +220,7 @@ export function Guide({
           <time dateTime={m.date}>
             {dayLabel(m.date).slice(0, 3)} {dayLabel(m.date, true)}
           </time>
-          <MeetingArt filled={m.status === "booked" && !m.wentAheadWithout} />
+          <MeetingArt state={m.wentAheadWithout ? "past" : m.status} filled={m.status === "booked" && !m.wentAheadWithout} />
           <Status person={person} state={m.status} past={m.wentAheadWithout} />
         </li>
       ))}

@@ -1,278 +1,103 @@
-const ink = "var(--ink)",
-  paper = "var(--paper)",
-  aqua = "var(--band)";
-const berry = "var(--berry)",
-  pink = "var(--action)",
-  sea = "var(--sea)";
+export const dates = ["Tue Jan 5", "Thu Jan 7", "Tue Jan 12", "Thu Jan 14", "Tue Jan 19", "Thu Jan 21", "Tue Jan 26", "Thu Jan 28"];
+
+type Mood = "asking" | "booked" | "decision" | "stopped";
+
+export function Day({ mood = "asking", pose = 0, className = "" }: { mood?: Mood; pose?: number; className?: string }) {
+  return (
+    <svg aria-hidden="true" className={`land-day ${className}`} data-mood={mood} viewBox="0 0 64 68">
+      <path className="land-legs" d={pose % 2 ? "M23 53v11h-6m24-11v11h6" : "M23 53l-3 10h-5m26-10 3 10h5"} stroke="var(--ink)" strokeWidth="4.5" />
+      <rect x="6" y="8" width="56" height="50" rx="12" fill="var(--land-side)" />
+      <rect x="2" y="6" width="55" height="49" rx="12" fill="var(--land-page)" />
+      <path d="M8 20q0-7 5-8" stroke="var(--paper)" strokeWidth="3.6" />
+      <path d="M19 3v8M41 3v8" stroke="var(--ink)" strokeWidth="5.6" />
+      {mood === "booked" ? (
+        <g stroke="var(--paper)" strokeWidth="3.5">
+          <path d="M12 31q5-9 10 0m11 0q5-9 10 0M22 39q5 7 11 0" />
+          <circle cx="51" cy="48" r="12" fill="var(--ink)" strokeWidth="2.5" />
+          <path d="m45 48 4 4 8-9" />
+        </g>
+      ) : mood === "stopped" ? (
+        <path d="M13 31h9m13 0h9m-19 9h8" stroke="var(--ink)" strokeWidth="3.6" />
+      ) : (
+        <g transform={mood === "decision" ? "translate(59 0) scale(-1 1)" : undefined}>
+          <path d={pose % 3 === 1 ? "M16 21q4-5 10-3m11 1q5-3 10 1" : "M16 19q5-4 10-2m11 3q5-3 10 1"} stroke="var(--ink)" strokeWidth="3" />
+          {[21, 42].map(x => (
+            <g key={x}>
+              <ellipse cx={x} cy="31" rx="7.5" ry="8.5" fill="var(--paper)" />
+              <ellipse cx={x+3} cy="30" rx="4.7" ry="6.6" fill="var(--ink)" />
+            </g>
+          ))}
+          <path d="M30 42q3 3 6 0" stroke="var(--ink)" strokeWidth="3" />
+        </g>
+      )}
+    </svg>
+  );
+}
 
 export function Brand() {
-  return (
-    <div className="land-brand">
-      <Mark />
-      Still Asking
-    </div>
-  );
+  return <div className="land-brand"><Mark />Still Asking</div>;
 }
 
-// The seat stays in place as the interpreter arrives.
-function Seat({ empty = false }: { empty?: boolean }) {
+export function Portrait({ role, happy = false }: { happy?: boolean; role: "worker" | "manager" | "interpreter" }) {
+  const manager = role === "manager";
+  const interpreter = role === "interpreter";
+  const face = manager ? "var(--panel)" : interpreter ? "var(--waiting)" : "var(--band)";
+  const shade = manager ? "var(--land-mint)" : "var(--land-rose)";
   return (
-    <g
-      fill={empty ? "none" : sea}
-      stroke={empty ? ink : "none"}
-      strokeWidth="4"
-      strokeDasharray={empty ? "8 9" : undefined}
-    >
-      <path
-        d="M-34 132l-6 44m74-44 6 44"
-        stroke={ink}
-        strokeWidth={empty ? 4 : 7}
-      />
-      <rect x="-46" y="46" width="92" height="71" rx="22" />
-      <rect
-        x="-52"
-        y="119"
-        width="104"
-        height="11"
-        rx="7"
-        fill={empty ? "none" : ink}
-      />
-    </g>
-  );
-}
-
-function Person({
-  role,
-  waiting = false,
-}: {
-  role: "worker" | "manager" | "interpreter" | "employee";
-  waiting?: boolean;
-}) {
-  const worker = role === "worker",
-    manager = role === "manager";
-  const skin =
-    worker || role === "employee"
-      ? "var(--brown)"
-      : manager
-        ? "var(--rose)"
-        : "var(--tan)";
-  const hair = manager ? "var(--hair)" : ink;
-  return (
-    <g>
-      <path
-        className="land-legs"
-        d="M-22 114v45h-9m53-45v45h9"
-        stroke={ink}
-        fill="none"
-        strokeWidth="14"
-      />
-      {worker && (
-        <g fill={hair}>
-          <circle cy="10" r="18" />
-          <circle cx="-12" cy="13" r="12" />
-          <circle cx="13" cy="14" r="12" />
-          <rect x="-35" y="11" width="70" height="67" rx="32" />
-          <path
-            d="M-17 16q16-6 33 0"
-            fill="none"
-            stroke={pink}
-            strokeWidth="5"
-          />
+    <svg aria-hidden="true" className="land-person" data-role={role} viewBox="0 0 164 174">
+      <g transform={manager ? "translate(164 0) scale(-1 1)" : undefined}>
+        <g fill="var(--ink)">
+          {manager ? <path d="M47 94C17 63 32 16 74 16c25 0 40 14 61 3 11 20-3 36-15 39Z"/> :
+            interpreter ? <><circle cx="62" cy="26" r="25"/><rect x="30" y="23" width="99" height="120" rx="42"/></> :
+            <>
+              <circle cx="36" cy="62" r="29"/><circle cx="55" cy="37" r="30"/>
+              <circle cx="87" cy="31" r="28"/><circle cx="115" cy="48" r="25"/>
+              <circle cx="40" cy="95" r="28"/><circle cx="67" cy="93" r="37"/>
+            </>}
         </g>
-      )}
-      <path
-        d="M-41 118V99Q-41 68 0 68T41 99V118Z"
-        fill={worker || role === "employee" ? berry : manager ? ink : sea}
-      />
-      <path
-        d="M-41 112V99Q-41 68 0 68Q24 68 28 92V112Z"
-        fill={worker || role === "employee" ? pink : manager ? sea : aqua}
-      />
-      <path d="M-32 94q1-8 8-11" stroke={paper} strokeWidth="4" fill="none" />
-      <rect x="-10" y="54" width="20" height="25" rx="10" fill={skin} />
-      <rect x="-28" y="18" width="56" height="50" rx="23" fill={skin} />
-      {worker ? (
-        <path
-          fill={hair}
-          d="M-32 48Q-11 43-5 25Q6 40 31 41L28 21L0 14L-28 21Z"
-        />
-      ) : manager ? (
-        <path
-          fill={hair}
-          d="M-28 46Q-41 14-18 12C4 11 17 -5 29 9Q38 21 27 43L19 25Q9 33-20 31Z"
-        />
-      ) : (
-        <g fill={hair}>
-          {[-23, -12, 2, 16, 25].map((x, i) => (
-            <circle key={x} cx={x} cy={[28, 18, 15, 18, 29][i]} r="12" />
-          ))}
+        <path fill={manager ? "var(--land-rose)" : "var(--land-green)"} d="M6 161q6-50 73-50t79 50q2 11-10 11H17q-13 0-11-11"/>
+        <path fill={manager ? "var(--action)" : "var(--booked)"} d="M21 172q1-60 63-60t74 49q2 11-10 11Z"/>
+        <path fill="var(--paper)" d="M49 118l19 30 14-14 14 14 17-30-29-10Z"/>
+        <path fill={shade} d="M63 90h38v30l-19 14-19-14Z"/>
+        <rect x="40" y="33" width="86" height="83" rx="37" fill={shade}/>
+        <rect x="51" y="32" width="78" height="81" rx="35" fill={face}/>
+        <path fill="var(--ink)" d={manager ? "M40 72Q18 26 84 24l48 8q-1 27-68 18L52 74Z" :
+          interpreter ? "M39 76Q24 15 90 26q39 0 40 36-28-1-39-24-11 24-52 38" :
+          "M40 77Q29 28 75 26l56 14q-1 20-23 10-14 19-31 5-5 16-20 11l-4 13Z"}/>
+        <g stroke="var(--ink)" strokeWidth="4">
+          <path d={happy ? "M78 74v5m35-5v5M88 94q7 7 14-1" : "M78 74v5m35-5v5M89 95h12"}/>
+          {manager && <path strokeWidth="3.5" d="M62 66h29v11a14.5 14.5 0 0 1-29 0Zm40 0h29v11a14.5 14.5 0 0 1-29 0ZM91 72h11M62 70l-14-5"/>}
+          {!manager && <path strokeWidth="3" d="M72 67q5-4 10-2m24 0q6-2 10 2"/>}
         </g>
-      )}
-      <g
-        transform={
-          worker ? "translate(5 0)" : manager ? "translate(-5 0)" : undefined
-        }
-        stroke={ink}
-        fill="none"
-      >
-        {manager && (
-          <path
-            strokeWidth="2.5"
-            d="M-19 40h16v6a8 8 0 0 1-16 0Zm22 0h16v6a8 8 0 0 1-16 0Zm-6 4h6"
-          />
-        )}
-        <path d="M-11 44v2m22-2v2" strokeWidth="4" />
-        <path d={waiting ? "M-5 57h11" : "M-5 55q5 6 11 0"} strokeWidth="2.8" />
-      </g>
-    </g>
-  );
-}
-
-function Table({ width }: { width: number }) {
-  return (
-    <g fill={ink}>
-      <path d={`M14 108v67m${width - 28} 0v-67`} stroke={ink} strokeWidth="9" />
-      <rect y="100" width={width} height="14" rx="7" />
-    </g>
-  );
-}
-
-function Message({ beat }: { beat: number }) {
-  return (
-    <g className="land-message" key={beat}>
-      <path
-        d="M-46 0h58q17 0 17 17v21q0 15-17 15h-34l-19 13V53h-5q-16 0-16-15V17Q-62 0-46 0Z"
-        transform={
-          beat % 2 ? "translate(-16 0) scale(-1 1)" : "translate(16 0)"
-        }
-        fill={beat === 3 ? ink : paper}
-      />
-      {beat === 0 && (
-        <path stroke={ink} strokeWidth="5" d="M-23 20h46m-46 13h31" />
-      )}
-      {beat === 1 &&
-        [-18, 0, 18].map((x) => (
-          <circle key={x} cx={x} cy="26" r="5" fill={ink} />
-        ))}
-      {beat === 2 && (
-        <path
-          stroke={ink}
-          strokeWidth="5"
-          fill="none"
-          d="M-10 19c0-14 22-14 20 0q0 6-7 9l-3 4m0 9v.1"
-        />
-      )}
-      {beat === 3 && (
-        <path
-          stroke={paper}
-          strokeWidth="6"
-          fill="none"
-          d="M-15 26l10 10 21-22"
-        />
-      )}
-    </g>
-  );
-}
-
-export function Room({ beat }: { beat: number }) {
-  return (
-    <svg
-      className="land-room"
-      data-beat={beat}
-      viewBox="0 0 810 254"
-      aria-hidden="true"
-    >
-      <g className="land-wall">
-        <g className="land-window">
-          <rect x="628" y="18" width="152" height="142" rx="8" fill={paper} />
-          <path d="M636 26h136v126H636Z" fill="var(--sky)" />
-          <path
-            d="M660 75q0-11 14-12q6-26 27-11q14-4 19 12q16-1 16 11Z"
-            fill={paper}
-          />
-          <path d="M636 151v-46h26V91h23v34h45V94h26v18h16v39Z" fill={aqua} />
-          <path
-            stroke={paper}
-            strokeWidth="7"
-            d="M704 24v130m-73-68h144m-151 73h160"
-          />
-        </g>
-        <g className="land-clock">
-          <circle cx="176" cy="52" r="34" fill={sea} />
-          <circle cx="176" cy="52" r="28" fill={paper} />
-          <path stroke={ink} strokeWidth="5" d="M176 35v17l13 7" fill="none" />
-        </g>
-        <g className="land-plant" transform="translate(74 182)">
-          <path
-            d="M0 5Q-5-68 29-106M0 4Q-10-54-36-75M0 4Q12-32 45-45"
-            stroke={ink}
-            strokeWidth="5"
-            fill="none"
-          />
-          <path
-            d="M-15-42Q-63-48-59-99Q-7-87-15-42M4-61Q-2-118 49-129Q49-75 4-61"
-            fill={sea}
-          />
-          <path
-            d="M12-16Q28-62 67-55Q57-12 12-16M-6-12Q-41-9-54-39Q-18-43-6-12"
-            fill={ink}
-          />
-          <path d="M-34 0h68l-8 50q-1 9-10 9h-32q-9 0-10-9Z" fill={berry} />
-          <path d="M-34 0h53l-8 51q-1 8-10 8h-17q-9 0-10-9Z" fill={pink} />
-          <path d="M-21 13l2 13" stroke={paper} strokeWidth="5" />
-        </g>
-      </g>
-      <path d="M-49 243H859" stroke={sea} strokeWidth="4" />
-      <g transform="translate(0 65)">
-        <g transform="translate(258 0)">
-          <Seat />
-          <Person role="worker" waiting={beat === 1 || beat === 2} />
-        </g>
-        <g transform="translate(405 0)">
-          <Seat empty={beat !== 3} />
-          {beat === 3 && (
-            <g className="land-arrive">
-              <Person role="interpreter" />
-            </g>
-          )}
-        </g>
-        <g transform="translate(552 0)">
-          <Seat />
-          <Person role="manager" />
-        </g>
-        <path
-          d="M184 79h-6q-18 14 6 16"
-          fill="none"
-          stroke={ink}
-          strokeWidth="4"
-        />
-        <rect x="182" y="73" width="28" height="28" rx="5" fill={ink} />
-        <path d="M189 80v7" stroke={paper} strokeWidth="3" />
-        <path d="M291 96h48" stroke={paper} strokeWidth="8" />
-        <path d="M302 90h30" stroke={sea} strokeWidth="4" />
-        <rect x="506" y="72" width="92" height="29" rx="6" fill={ink} />
-        <circle cx="552" cy="86" r="5" fill={aqua} />
-        <g transform="translate(135 0)">
-          <Table width={540} />
-        </g>
-      </g>
-      <g transform="translate(405 7)">
-        <Message key={beat} beat={beat} />
+        <path d="M39 147q-5 5-6 12" stroke="var(--paper)" strokeWidth="5"/>
       </g>
     </svg>
   );
 }
 
-const dates = [
-  "Tue Jan 5",
-  "Thu Jan 7",
-  "Tue Jan 12",
-  "Thu Jan 14",
-  "Tue Jan 19",
-  "Thu Jan 21",
-  "Tue Jan 26",
-  "Thu Jan 28",
-];
+export function Message({ kind }: { kind: "note" | "reply" | "question" | "choice" }) {
+  const reply = kind === "reply";
+  return (
+    <svg className="land-message" aria-hidden="true" viewBox="0 0 100 88">
+      {kind === "note" ? (
+        <>
+          <rect x="6" y="15" width="90" height="62" rx="12" fill="var(--land-rose)"/>
+          <rect x="3" y="11" width="89" height="60" rx="12" fill="var(--action)"/>
+          <path d="m7 19 36 26q5 4 10 0l35-26" stroke="var(--ink)" strokeWidth="5"/>
+          <path d="M19 17h14" stroke="var(--paper)" strokeWidth="4"/>
+        </>
+      ) : (
+        <g transform={reply ? "translate(100 0) scale(-1 1)" : undefined}>
+          <path fill="var(--land-green)" d="M6 31Q6 10 27 10h49q20 0 20 20v20q0 20-20 20H38L14 84V62Z"/>
+          <path fill="var(--ink)" d="M3 26Q3 5 24 5h47q20 0 20 20v20q0 20-20 20H35L10 79V60q-7-5-7-15Z"/>
+          <path d="M11 25q1-10 10-12" stroke="var(--paper)" strokeWidth="4"/>
+          {reply ? <path d="M27 36h.1m19.9 0h.1m19.9 0h.1" stroke="var(--paper)" strokeWidth="10"/> :
+            <path d={kind === "choice" ? "m29 35 12 12 23-26" : "M35 26c0-15 26-15 24 0-1 9-12 8-12 16m0 11h.1"} stroke="var(--paper)" strokeWidth="7"/>}
+        </g>
+      )}
+    </svg>
+  );
+}
 export function Meetings({
   booked,
   dated = false,
@@ -287,7 +112,7 @@ export function Meetings({
         return (
           <li key={date} className={filled ? "land-filled" : "land-open"}>
             {dated && <strong>{date}</strong>}
-            <MeetingArt filled={filled} />
+            <MeetingArt filled={filled} pose={i} />
             {filled ? "Booked" : "Still asking"}
           </li>
         );
@@ -296,132 +121,64 @@ export function Meetings({
   );
 }
 
-function FileStack({ single }: { single: boolean }) {
+
+export function Mark() {
+  return <Day className="mark" />;
+}
+
+export function MeetingArt({ filled, state, pose }: { filled: boolean; state?: string; pose?: number }) {
+  const mood = filled ? "booked"
+    : state === "your_decision" ? "decision"
+    : state === "stopped" || state === "past" || state === "agreed_other" ? "stopped"
+    : "asking";
+  return <Day className="meeting-art" mood={mood} pose={pose} />;
+}
+
+export function WorkerSeat() {
   return (
-    <g>
-      {Array.from({ length: single ? 1 : 13 }, (_, i) => (
-        <g key={i} transform={`translate(${[0, 5, -4, 3][i % 4]} ${-10 * i})`}>
-          <g className="land-file" style={{ animationDelay: `${i * 85}ms` }}>
-            <rect
-              x="-52"
-              y="-12"
-              width="104"
-              height="12"
-              rx="4"
-              fill={i % 3 === 0 ? ink : sea}
-            />
-            <path d="M-46-7h73" stroke={paper} strokeWidth="5" />
-          </g>
-        </g>
-      ))}
-      <g transform={single ? "translate(0 -74)" : "translate(0 -194)"}>
-        <g className="land-top-sheet">
-          <rect x="-44" width="88" height="63" rx="7" fill={ink} />
-          <rect x="-40" y="4" width="80" height="54" rx="4" fill={paper} />
-          <path
-            d="M-26 19h52m-52 12h52m-52 12h30"
-            stroke={sea}
-            strokeWidth="5"
-          />
-        </g>
-      </g>
-    </g>
+    <div className="worker-seat" aria-hidden="true">
+      <Portrait role="worker" />
+      <Day />
+    </div>
+  );
+}
+
+export function Room({ beat }: { beat: number }) {
+  return (
+    <div className="land-room" data-beat={beat} aria-hidden="true">
+      <Portrait role="worker" happy={beat === 3} />
+      <div className="land-wall" key={beat}>
+        {beat === 3 ? (
+          <div className="land-arrive"><Portrait role="interpreter" happy /></div>
+        ) : (
+          <>
+            <svg className="land-window" viewBox="0 0 600 120" aria-hidden="true">
+              <path d="M8 101Q300 -60 592 101" stroke="var(--ink)" strokeDasharray="4 13" strokeWidth="3"/>
+            </svg>
+            <div className="land-clock">
+              <Message kind={beat === 0 ? "note" : beat === 1 ? "reply" : "question"} />
+            </div>
+          </>
+        )}
+      </div>
+      <Portrait role="manager" happy={beat === 3} />
+    </div>
   );
 }
 
 export function ImpactArt({ change = false }: { change?: boolean }) {
   return (
-    <svg className="land-impact-art" viewBox="0 0 344 230" aria-hidden="true">
-      <path d="M14 214H330" stroke={sea} strokeWidth="4" />
-      <g transform="translate(74 35)">
-        <Seat />
-        <Person role="employee" waiting={!change} />
-      </g>
-      {change ? (
-        <g>
-          <g transform="translate(270 35)">
-            <Seat />
-            <Person role="manager" />
-          </g>
-          <g transform="translate(201 12) scale(.8)">
-            <Message beat={2} />
-          </g>
-          <rect x="226" y="108" width="88" height="28" rx="5" fill={ink} />
-          <circle cx="270" cy="122" r="5" fill={aqua} />
-        </g>
-      ) : (
-        <g transform="translate(270 35)">
-          <Seat empty />
-        </g>
-      )}
-      <g transform="translate(153 135) scale(.56)">
-        <FileStack single={change} />
-      </g>
-      <g transform="translate(12 35)">
-        <Table width={320} />
-      </g>
-    </svg>
-  );
-}
-
-export function Mark() {
-  return (
-    <svg className="mark" aria-hidden="true" viewBox="0 0 40 40">
-      <path stroke={ink} strokeWidth="5" d="M10 26 8 37m22-11 2 11" />
-      <rect x="5" y="1" width="30" height="25" rx="9" fill={ink} />
-      <path d="M12 11q0-4 5-4" stroke={paper} strokeWidth="3" fill="none" />
-      <rect x="1" y="20" width="38" height="10" rx="5" fill={ink} />
-      <rect x="4" y="22" width="32" height="5" rx="2.5" fill={aqua} />
-    </svg>
-  );
-}
-export function MeetingArt({ filled }: { filled: boolean }) {
-  return (
-    <svg className="meeting-art" viewBox="0 0 110 64" aria-hidden="true">
-      <g stroke="currentColor" strokeWidth="4">
-        <path d="M10 42v17m90 0V42M19 49h20m-17 0v8m14-8v8" />
-      </g>
-      <g fill="currentColor">
-        <rect x="11" y="14" width="36" height="25" rx="7" />
-      </g>
-      <g
-        fill={filled ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeDasharray={filled ? undefined : "5 5"}
-      >
-        <rect x="64" y="14" width="34" height="23" rx="6" />
-        <path d="M73 49v8m16 0V49M70 49h22" />
-      </g>
-      <g transform="translate(29 5) scale(.34)">
-        <Person role="worker" waiting={!filled} />
-      </g>
-      {filled && (
-        <g transform="translate(81 5) scale(.34)">
-          <Person role="interpreter" />
-        </g>
-      )}
-      <path d="M7 43h96" stroke="currentColor" strokeWidth="5" />
-    </svg>
-  );
-}
-
-export function WorkerSeat() {
-  return (
-    <svg className="worker-seat" aria-hidden="true" viewBox="0 0 244 192">
-      <g transform="translate(59 9)">
-        <circle r="18" cy="12" fill={ink} />
-        <rect x="-32" y="18" width="64" height="60" rx="28" fill={ink} />
-        <path d="M-44 118V98q0-38 44-38t44 38v20Z" fill={berry} />
-        <path d="M-44 109V98q0-38 44-38t31 49Z" fill={pink} />
-        <path stroke={paper} strokeWidth="5" d="M-32 87q2-8 10-11" />
-        <g transform="translate(0 27) scale(.88)">
-          <Seat />
-        </g>
-      </g>
-      <g transform="translate(184 9)">
-        <Seat empty />
-      </g>
-    </svg>
+    <div className="land-impact-art" aria-hidden="true">
+      <Portrait role="worker" />
+      <Portrait role="manager" />
+      <div className="land-desk" />
+      <div className="land-pile">
+        {!change && [4,3,2,1].map(n => (
+          <div key={n} className="land-file"><Message kind="note" /></div>
+        ))}
+        <div className="land-top-sheet"><Message kind="note" /></div>
+      </div>
+      {change && <><Day className="land-plant" /><Message kind="question" /></>}
+    </div>
   );
 }

@@ -467,7 +467,7 @@ export function Board({ remote, guided }: { remote?: Remote; guided?: boolean })
                     {new Date(m.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" })}{" "}
                     {dayLabel(m.date, true)}
                   </time>
-                  <MeetingArt filled={m.status === "booked" && !m.wentAheadWithout} />
+                  <MeetingArt state={m.wentAheadWithout ? "past" : m.status} filled={m.status === "booked" && !m.wentAheadWithout} />
                   <Status person={person} state={m.status} past={m.wentAheadWithout} />
                 </button>
               ))}
