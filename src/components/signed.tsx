@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 import * as api from "./api";
 import { Player } from "./media";
-import { factsIn } from "@/lib/facts";
+import { factsIn, list } from "@/lib/facts";
 import { heldBooking, replyClip } from "./series";
 
-export function Held({ asked, back }: { asked: string; back: string }) {
+function Held({ reply, label, back }: { reply: string; label: string; back: string }) {
   return (
     <section className="held">
       <strong>The read-back didn't match, so we're showing the text only.</strong>
       <dl>
         <dt>The reply</dt>
-        <dd>{asked}</dd>
-        <dt>What came back</dt>
+        <dd>{reply}</dd>
+        <dt>{label}</dt>
         <dd className="rejected">{back}</dd>
       </dl>
     </section>
@@ -19,7 +19,23 @@ export function Held({ asked, back }: { asked: string; back: string }) {
 }
 
 export function BookingCheck() {
-  return <Held asked={heldBooking.text} back={heldBooking.readBack} />;
+  return <Held reply={heldBooking.text} label="What came back" back={heldBooking.readBack} />;
+}
+
+// The check names each difference. A changed order and an unclear "not" are said in their own way.
+function whatChanged(missing: string[] = [], added: string[] = []) {
+  const all = [...missing, ...added];
+  const named = (labels: string[], what: string) => {
+    const facts = labels.filter((l) => !/^(the order:|whether )/.test(l));
+    return facts.length ? [list(facts) + (facts.length > 1 ? " were " : " was ") + what] : [];
+  };
+  const changes = [
+    ...named(missing, "missing"),
+    ...named(added, "added"),
+    ...(all.some((l) => l.startsWith("the order:")) ? ["the order changed"] : []),
+    ...new Set(all.filter((l) => l.startsWith("whether ")).map((l) => "it isn’t clear " + l)),
+  ];
+  return changes.map((c) => c[0].toUpperCase() + c.slice(1) + ".").join(" ") || "No words came back.";
 }
 
 export function Signed({
@@ -101,14 +117,9 @@ export function Signed({
     }
   }
 
-  if (clip && !clip.shown) return <Held asked={clip.text} back={clip.readBack} />;
+  if (clip && !clip.shown) return <Held reply={clip.text} label="What came back" back={clip.readBack} />;
   if (job?.state === "held")
-    return (
-      <Held
-        asked={job.missing?.join(", ") || text}
-        back={job.added?.join(", ") || "The requested details were missing."}
-      />
-    );
+    return <Held reply={text} label="What changed" back={whatChanged(job.missing, job.added)} />;
   if (token && enabled === false) return null;
   if (!token && !clip?.video) return <small>No checked signing is available for these words.</small>;
   if ([...text].length > 240) return <small>Only replies up to 240 characters can be signed.</small>;
