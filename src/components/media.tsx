@@ -168,7 +168,10 @@ export function Camera({
         stream = await startCamera();
         if (!active) return stream.getTracks().forEach((t) => t.stop());
         video.current!.srcObject = stream;
-        const rec = new MediaRecorder(stream, { videoBitsPerSecond: 500000 });
+        const rec = new MediaRecorder(stream, {
+          mimeType: ["video/mp4;codecs=avc1.42E01E", "video/mp4"].find((type) => MediaRecorder.isTypeSupported(type)), // plays on more phones
+          videoBitsPerSecond: 500000,
+        });
         recorder.current = rec;
         rec.onstart = () => {
           const start = performance.now();

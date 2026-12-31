@@ -113,7 +113,7 @@ function Deleted({ result }: { result?: api.DeleteResult }) {
           : "The sample request and its record have been cleared from this tab. No video was sent to Sign-Speak."}
       </p>
       {result && !result.deletedAtSignSpeak && (
-        <p role="alert">Sign-Speak hasn’t confirmed deletion of every upload. We’ll try again.</p>
+        <p role="alert">Sign-Speak hasn’t confirmed deletion of every upload. We’ll try again where we can.</p>
       )}
       <p>{retention}</p>
       <div>
