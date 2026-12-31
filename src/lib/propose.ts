@@ -9,7 +9,8 @@ const month = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*";
 // Days said together: "Tuesday and Thursday", "Mondays, Wednesdays and Fridays", "every Tuesday and every Thursday".
 const dayList = new RegExp(`\\b${day}(?:\\.?(?:,| and\\b|, and\\b| &) (?:(?:every|each|on) )?${day})*`, "gi");
 
-// The one list of days that repeats: after "every", "each" or "on", in the plural, or right beside the month.
+// The one list of days that repeats: after "every" or "each", in the plural, right beside the month,
+// or after "on" in the same sentence as the month. "Please reply on Friday" is not a meeting day.
 function repeatingDays(text: string): string[] {
   const lists = [...text.matchAll(dayList)];
   if (lists.length !== 1) return []; // none, or a day somewhere else, such as "reply by Friday"
@@ -18,7 +19,8 @@ function repeatingDays(text: string): string[] {
   const before = text.slice(0, found.index);
   const after = text.slice(found.index + found[0].length);
   const repeats =
-    /\b(?:every|each|on) $/i.test(before) ||
+    /\b(?:every|each) $/i.test(before) ||
+    (/\bon $/i.test(before) && new RegExp(`\\b${month}\\b`, "i").test(before.split(/[.!?] /).at(-1) + after.split(/[.!?] /)[0])) ||
     days.every((d) => /days$/i.test(d)) ||
     new RegExp(`^[.,]? (?:in )?${month}\\b`, "i").test(after) ||
     new RegExp(`\\b${month}[.,:]? $`, "i").test(before);

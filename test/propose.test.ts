@@ -389,6 +389,7 @@ describe("S12 one list of days that repeats", () => {
     ["plural days and a weekday for something else", "Tuesdays and Thursdays in January. Our Friday call is separate."],
     ["a weekday that doesn't repeat", "The Tuesday meeting is in January."],
     ["only a day to reply by", "We meet in January. Please reply by Friday."],
+    ["a day to reply on, away from the month", "Please reply on Friday. The meetings are in January."],
   ])("S12 DERIVED: null with %s", (_what, text) => {
     expect(proposeDays(text, today)).toBeNull();
   });
