@@ -19,6 +19,7 @@
   --action: #ffd02e;
   --waiting: #dcebff;
   --booked: #0b7a3b;
+  --booked-tile: #8ce5b0;
   --leaf: #05572c;
   --gold: #d39b00;
   --deep: #07389b;
@@ -321,8 +322,8 @@ video {
   padding: 4px 8px;
 }
 [data-state="booked"] .status {
-  background: var(--booked);
-  color: var(--paper);
+  background: var(--booked-tile);
+  color: var(--ink);
   border: solid 1px var(--booked);
 }
 :is([data-state="booked"], [data-state="agreed_other"], [data-state="stopped"])
@@ -1514,9 +1515,9 @@ button.slot {
   width: min(52px, 90%);
 }
 .slot[data-state="booked"] {
-  background: var(--booked);
-  border-color: var(--leaf);
-  color: var(--white);
+  background: var(--booked-tile);
+  border-color: var(--booked);
+  color: var(--ink);
 }
 .slot[data-state="your_decision"] {
   background: var(--action);
@@ -2045,7 +2046,7 @@ dialog:has(.compose-body) header {
 .guide-meetings .slot[data-state="booked"] {border-color:var(--booked)}
 .slot .meeting-art { flex:none }
 .slot[data-state="past"] .meeting-art { --land-side:var(--white) }
-button.slot[data-state="booked"]:active {background:var(--leaf);color:var(--white)}
+button.slot[data-state="booked"]:active {background:var(--waiting);color:var(--ink)}
 
 .sr-only {
   position: absolute;

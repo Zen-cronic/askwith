@@ -617,8 +617,8 @@
   background: var(--waiting);
 }
 .land-meetings .land-filled {
-  background: var(--booked);
-  color: var(--white);
+  background: var(--booked-tile);
+  color: var(--ink);
 }
 .land-prop {
   position: absolute;
