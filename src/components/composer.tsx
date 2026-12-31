@@ -251,6 +251,8 @@ export function Composer(props: Props) {
     setChecked(false);
     setPrivateSample(false);
     setSaveConsent(false);
+    // Days taken from this signing don't belong to the next one.
+    if (used && next !== "type") setSeries({ ...series, weekdays: [], firstDate: "", lastDate: "" });
     setUsed("");
   }
   function useSample() {
@@ -266,8 +268,6 @@ export function Composer(props: Props) {
     });
   }
   async function read(file: Blob) {
-    // Days taken from an earlier signing don't belong to this one.
-    if (used) setSeries({ ...series, weekdays: [], firstDate: "", lastDate: "" });
     reset("reading");
     const id = generation.current;
     const current = () => id === generation.current;

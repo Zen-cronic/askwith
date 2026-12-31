@@ -457,6 +457,9 @@ dd {
 .actions {
   flex-wrap: wrap;
 }
+.actions + small {
+  margin-top: 8px;
+}
 dialog {
   width: min(540px, calc(100% - 32px));
   color: var(--ink);
