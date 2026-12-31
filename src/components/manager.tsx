@@ -18,7 +18,7 @@ export function Status({ state, past, person }: { state: MeetingStatus; past?: b
   return (
     <span className="status">
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" strokeDasharray={booked ? undefined : "3.3 3"} />
+        <rect x="2" y="3" width="20" height="18" rx="5" strokeDasharray={booked ? undefined : "3.3 3"} />
         {booked && <path d="m7 12 3 3 7-7" />}
       </svg>
       {past

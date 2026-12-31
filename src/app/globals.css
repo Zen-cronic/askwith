@@ -12,20 +12,30 @@
 }
 :root {
   --display: "Funnel Display", sans-serif;
-  --ink: #08261a;
-  --paper: #fff;
-  --band: #ff9dc4;
-  --waiting: #ffcfe1;
-  --action: #ff7db0;
-  --panel: #ddf5e6;
-  --booked: #007a48;
-  --land-green: #00482c;
-  --land-rose: #b32a60;
-  --land-mint: #70c89c;
-  --quiet: #314f42;
-  --line: #50685c;
-  --focus: #79113c;
-  --error: #941837;
+  --ink: #0a1f44;
+  --paper: #f7faff;
+  --white: #fff;
+  --band: #1552e0;
+  --action: #ffd02e;
+  --waiting: #dcebff;
+  --booked: #0b7a3b;
+  --leaf: #05572c;
+  --gold: #d39b00;
+  --deep: #07389b;
+  --line: #516c95;
+  --rule: #afc8ee;
+  --umber: #b96039;
+  --brown: #8a4125;
+  --peach: #ffbd8b;
+  --rose: #dd865a;
+  --tan: #df8b56;
+  --panel: #eaf2ff;
+  --quiet: #263f67;
+  --focus: #07389b;
+  --error: #941d16;
+  --land-green: var(--leaf);
+  --land-rose: var(--gold);
+  --land-mint: var(--waiting);
 }
 * {
   box-sizing: border-box;
@@ -144,7 +154,7 @@ select {
   appearance: none;
   padding-right: 40px;
   background: var(--paper)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2308261a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a1f44' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
     right 12px center / 18px no-repeat;
 }
 button:disabled {
@@ -161,20 +171,21 @@ button:active:not(:disabled) {
   background: var(--panel);
 }
 .primary {
-  background: var(--action);
-  border: 2px solid var(--ink);
+  background: var(--band);
+  color: var(--white);
+  border: 2px solid var(--band);
   border-radius: 12px;
 }
 .primary:not(:disabled, :focus-visible):hover {
-  background: var(--action);
-  outline: 2px solid var(--ink);
+  background: var(--deep);
+  outline: 2px solid var(--white);
   outline-offset: -5px;
 }
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
-svg:not(.mark, .meeting-art, .land-day, .land-person, .land-window, .land-message) {
+svg:not(.land-art, .mark, .meeting-art, .land-day, .land-person, .land-window, .land-message) {
   height: 20px;
   width: 20px;
   fill: none;
@@ -407,7 +418,7 @@ dialog header button {
   flex: none;
 }
 dialog::backdrop {
-  background: rgb(8 38 26 / 0.58);
+  background: rgb(10 31 68 / 0.58);
 }
 body:has(dialog[open]) {
   overflow: hidden;
@@ -1336,7 +1347,7 @@ dialog:has(.compose-body .facts) {
   }
 }
 
-/* Shared day characters and meeting illustrations */
+/* Shared planner stickers and portraits */
 .land-day, .land-person, .land-window, .land-message {
   display: block;
   fill: none;
@@ -1347,22 +1358,22 @@ dialog:has(.compose-body .facts) {
   height: auto;
 }
 .land-day {
-  --land-page: var(--action);
-  --land-side: var(--land-rose);
+  --land-page: var(--waiting);
+  --land-side: var(--line);
 }
 .land-day[data-mood="booked"] {
   --land-page: var(--booked);
   --land-side: var(--land-green);
 }
 .land-day[data-mood="decision"] {
-  --land-page: var(--land-mint);
-  --land-side: var(--booked);
+  --land-page: var(--action);
+  --land-side: var(--ink);
 }
 .land-day[data-mood="stopped"] {
   --land-page: var(--panel);
   --land-side: var(--quiet);
 }
-.mast .mark { --land-page: var(--waiting); }
+
 .worker-seat .land-person { width: 58%; }
 .worker-seat .land-day { width: 32%; }
 .land-room[data-beat] {
@@ -1375,8 +1386,8 @@ dialog:has(.compose-body .facts) {
 .land-clock { position: absolute; width: 40%; left: 30%; top: 12%; }
 .land-arrive, .land-arrive .land-person { height: 100%; }
 .land-arrive { position: absolute; inset: 0; }
-.guide .land-window path { stroke-width: 7; stroke-dasharray: 6 26; }
-.guide .land-wall .land-window { top: 12%; }
+.guide .land-window path { vector-effect: non-scaling-stroke; stroke-width: 2; stroke-dasharray: 2 7; }
+.guide .land-wall .land-window { top: 30%; height:45%; }
 .guide .land-room[data-beat="1"] .land-clock { left: 48%; }
 .guide .land-room[data-beat="2"] .land-clock { left: 12%; }
 
@@ -1472,7 +1483,7 @@ button:focus-visible,
   justify-content: center;
   align-items: center;
   gap: 5px;
-  background: var(--waiting);
+  background: var(--white);
   padding: 12px 4px;
   border-radius: 14px;
   border: 0;
@@ -1503,12 +1514,12 @@ button.slot {
   width: min(52px, 90%);
 }
 .slot[data-state="booked"] {
-  background: var(--panel);
-  border-color: var(--booked);
-  color: var(--ink);
+  background: var(--booked);
+  border-color: var(--leaf);
+  color: var(--white);
 }
 .slot[data-state="your_decision"] {
-  background: var(--band);
+  background: var(--action);
 }
 .slot[data-state="stopped"] {
   background: var(--paper);
@@ -1546,6 +1557,7 @@ button.slot:active:not(:disabled) {
 
 /* Board */
 .board-page > h1 {
+  color: var(--white);
   margin: 0;
   padding: 4px 0 18px;
   background: var(--band);
@@ -2012,3 +2024,25 @@ dialog:has(.compose-body) header {
 .guide[data-step="5"] .status {
   text-wrap: balance;
 }
+
+.land-art {
+  display: block;
+  fill: none;
+  stroke: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mast .brand, dialog header h2 { color: var(--white); }
+.mast, dialog header { --focus: var(--action); }
+.mast button { background: var(--action); }
+.mast button:hover { border-color: var(--white); }
+.mast .button { display:inline-flex; align-items:center; min-height:44px; }
+.guide .progress .reached { background:var(--band); }
+.guide .guide-step { color:var(--deep); }
+.guide-picture:has(.guide-message) { background:var(--panel); }
+.guide-question { border-top:2px dashed var(--line); }
+.guide-meetings .slot {border:1px solid var(--rule)}
+.guide-meetings .slot[data-state="booked"] {border-color:var(--booked)}
+.slot .meeting-art { flex:none }
+.slot[data-state="past"] .meeting-art { --land-side:var(--white) }
+button.slot[data-state="booked"]:active {background:var(--leaf);color:var(--white)}

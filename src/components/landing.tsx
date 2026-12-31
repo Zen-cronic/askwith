@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { Brand, ImpactArt, Meetings, Room } from "./look-art";
+import { Brand, ImpactArt, Meetings, Room, Sticker } from "./look-art";
 import "@/app/landing.css";
 
 const captions = [
@@ -35,7 +35,9 @@ function Impact() {
     <>
       <section className="land-impact land-reason" ref={reason}>
         <div>
-          <h2>He kept asking. FedEx delayed for nearly two years.</h2>
+          <h2>
+            He kept asking. <span>FedEx delayed for nearly two years.</span>
+          </h2>
           <p>
             A deaf worker asked again and again for ASL interpreters at required
             meetings. A jury found against FedEx in 2006.
@@ -93,6 +95,8 @@ function Story() {
   return (
     <section className="land-story" data-frame={beat} data-paused={!running}>
       <div className="land-stage">
+        <Sticker kind="calendar" className="land-prop land-calendar" />
+        <Sticker kind="chair" className="land-prop land-chair" />
         <div className="land-picture">
           <Room beat={beat} />
           {reduced ? (
