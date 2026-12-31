@@ -82,6 +82,9 @@ export function stamp(at: string, timeZone: string) {
     .replace("PM", "pm");
 }
 
+// The sample always starts before its first meeting, whenever it is opened.
+export const sampleDay = "2026-12-31";
+
 export function today() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
 }

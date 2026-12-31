@@ -183,6 +183,7 @@ export type ManagerAction =
   | { type: "promise"; answerBy: string }
   | { type: "reply"; text: string };
 export function managerLink(key: string, id: string) {
+  if (typeof location === "undefined") return "";
   return location.origin + "/#reply/" + key + "/" + id;
 }
 export function sharePreview(

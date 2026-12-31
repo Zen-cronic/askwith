@@ -19,6 +19,7 @@ import {
   initialRequest,
   roles,
   sample,
+  sampleDay,
   today,
   type Entry,
   type Request,
@@ -164,7 +165,7 @@ export function Board({ remote }: { remote?: Remote }) {
   const { series, setting } = view || request;
   const { person, recipient } = roles[setting];
   const timeZone = view?.timeZone || "America/Toronto";
-  const day = view?.today || today();
+  const day = view?.today || (series === initialRequest.series ? sampleDay : today());
   const all = view?.events || record;
   const dates = view?.meetings || listMeetings(series);
   const states = statuses(dates, all);
