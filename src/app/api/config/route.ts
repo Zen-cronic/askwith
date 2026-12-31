@@ -1,6 +1,6 @@
-import { mostBytes, mostSeconds, mostSigned } from "@/server/clips";
-import { reply, route, switches } from "@/server/http";
-import { mostMeetings } from "@/lib/series";
+import { mostBytes, mostSeconds, mostSigned } from "../../../server/clips.ts";
+import { reply, route, switches } from "../../../server/http.ts";
+import { mostMeetings } from "../../../lib/series.ts";
 
 export const dynamic = "force-dynamic";
 

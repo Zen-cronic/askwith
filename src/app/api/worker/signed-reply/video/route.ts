@@ -1,13 +1,13 @@
-import { file, openRequest, Problem, route, switches } from "@/server/http";
-import { signedFolder, store } from "@/server/store";
+import { signedJob } from "../../../../../server/clips.ts";
+import { file, openRequest, Problem, route, switches } from "../../../../../server/http.ts";
+import { store } from "../../../../../server/store.ts";
 
 // Only a clip whose read-back matched.
 export const GET = route(async (request) => {
   const saved = await openRequest(request, "worker");
   const id = new URL(request.url).searchParams.get("reply") ?? "";
-  const folder = signedFolder(saved.id, id);
-  const job = switches().replyAvatar && /^[0-9a-f-]{36}$/.test(id) ? await store().getJob(folder) : null;
-  const video = job?.state === "done" ? await store().getVideo(folder) : null;
+  const job = switches().replyAvatar && /^[0-9a-f-]{36}$/.test(id) ? await signedJob(saved.id, id) : null;
+  const video = job?.state === "done" ? await store().getVideo(job.id) : null;
   if (!video) throw new Problem(404, "no_video", "There is no signed version to show.");
   return file(video, "video/mp4");
 });

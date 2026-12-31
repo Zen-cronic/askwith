@@ -1,5 +1,5 @@
-import { recordAsCsv } from "@/lib/record";
-import { file, open, route } from "@/server/http";
+import { recordAsCsv } from "../../../../lib/record.ts";
+import { file, open, route } from "../../../../server/http.ts";
 
 export const GET = route(async (request) => {
   const { saved, events } = await open(request, "worker");

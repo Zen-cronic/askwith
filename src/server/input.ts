@@ -1,8 +1,8 @@
-import { isDay } from "@/lib/dates";
-import { listMeetings } from "@/lib/series";
-import type { Meeting, Series } from "@/lib/types";
-import { Problem } from "./http";
-import type { Line } from "./store";
+import { isDay } from "../lib/dates.ts";
+import { listMeetings } from "../lib/series.ts";
+import type { Meeting, Series } from "../lib/types.ts";
+import { Problem } from "./http.ts";
+import type { Line } from "./store.ts";
 
 const bad = (message: string) => new Problem(400, "check_input", message);
 

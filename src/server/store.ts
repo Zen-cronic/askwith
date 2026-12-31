@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import type { FollowUpPlan } from "@/lib/follow-up";
-import type { Meeting, RecordEvent, Series, Setting } from "@/lib/types";
-import { blobFiles, diskFiles, memoryFiles, type Files } from "./files";
+import type { FollowUpPlan } from "../lib/follow-up.ts";
+import type { Meeting, RecordEvent, Series, Setting } from "../lib/types.ts";
+import { blobFiles, diskFiles, memoryFiles, type Files } from "./files.ts";
 
 export type Line = { start: number; end: number; text: string };
 
@@ -23,7 +23,7 @@ export type Job = {
   id: string; // its folder in the store
   kind: "reading" | "signed" | "cleanup";
   createdAt: string;
-  state: "making" | "uploaded" | "reading" | "done" | "held" | "failed";
+  state: "starting" | "making" | "uploaded" | "reading" | "done" | "held" | "failed";
   key: string; // the Idempotency-Key for this attempt
   type: "video/mp4" | "video/webm";
   fileId?: string;
@@ -35,36 +35,49 @@ export type Job = {
   message?: string;
 };
 
-// Everything about one request. "version" is how many entries were added after the first.
+// What one change adds to a request.
+export type Entry = { events?: RecordEvent[]; plan?: FollowUpPlan };
+
+// Everything about one request. "version" is the number of its newest entry.
 export type Loaded = { saved: StoredRequest; events: RecordEvent[]; version: number; plan?: FollowUpPlan; signed: Job[] };
 
 export interface Store {
   createRequest(request: StoredRequest): Promise<void>;
   requestIdFor(managerHash: string): Promise<string | null>;
+  // Null once the request is deleted, always read past any cache.
   getRequest(id: string): Promise<StoredRequest | null>;
   load(id: string): Promise<Loaded | null>;
   // False when nothing was added since that version. Costs no listing.
   hasNews(id: string, version: number): Promise<boolean>;
-  // Gives back the new version. A jump of more than one means something else arrived at the same time.
-  append(id: string, version: number, events: RecordEvent[]): Promise<number>;
-  savePlan(id: string, plan: FollowUpPlan): Promise<void>;
+  // Adds an entry under this number. "taken" means something else arrived since the caller last looked.
+  append(id: string, number: number, entry: Entry): Promise<"saved" | "taken" | "gone">;
   putVideo(folder: string, bytes: Buffer): Promise<void>;
   getVideo(folder: string): Promise<Buffer | null>;
   deleteVideo(folder: string): Promise<void>;
+  // Only the first caller gets true.
+  createJob(job: Job): Promise<boolean>;
   putJob(job: Job): Promise<void>;
   getJob(id: string): Promise<Job | null>;
   deleteJob(id: string): Promise<void>;
+  // A named step of a job that only one server may do. Also says when it was taken.
+  claim(path: string): Promise<{ mine: boolean; at: number }>;
+  isClaimed(path: string): Promise<boolean>;
+  release(path: string): Promise<void>;
   listReadings(): Promise<Job[]>;
-  deleteAll(id: string): Promise<void>;
+  // Stops both links first, then removes everything. Can be called again to finish. False when there never was such a request.
+  deleteAll(id: string, finish: (jobs: Job[]) => Promise<void>): Promise<boolean>;
   // Counts one use today. Says whether it is within the limit for this visitor and for everyone.
   countUse(what: string, visitor: string, limits: { visitor: number; everyone: number }): Promise<"ok" | "visitor" | "everyone">;
 }
 
 export const requestFolder = (id: string) => `requests/${id}`;
 export const readingFolder = (tokenHash: string) => `readings/${tokenHash}`;
-export const signedFolder = (id: string, replyId: string) => `requests/${id}/signed/${replyId}`;
+export const signedFolder = (id: string, replyId: string, attempt: number) => `requests/${id}/signed/${replyId}/${attempt}`;
 
-const eventName = (n: number) => String(n).padStart(4, "0");
+const entryPath = (id: string, n: number) => `requests/${id}/entries/${String(n).padStart(4, "0")}`;
+
+// A deletion writes this over the request, in one step. From then on both links are dead and nothing can be added.
+type Deleted = { deleted: true; managerHash: string };
 
 function storeOn(files: Files): Store {
   const json = async <T>(path: string, fresh = true): Promise<T | null> => {
@@ -72,6 +85,18 @@ function storeOn(files: Files): Store {
     return data && (JSON.parse(data.toString("utf8")) as T);
   };
   const full = new Set<string>();
+  const getRequest = async (id: string) => {
+    const found = await json<StoredRequest | Deleted>(`requests/${id}/request`);
+    return found && !("deleted" in found) ? found : null;
+  };
+  // Takes the first free number up to the limit. Each number can be taken once, so the limit holds in any order.
+  const takeNumber = async (name: string, taken: string[], limit: number) => {
+    for (let n = 1; n <= limit; n++) {
+      const path = `${name}-${n}`;
+      if (!taken.includes(path) && (await files.create(path, randomUUID()))) return path;
+    }
+    return null;
+  };
 
   return {
     async createRequest(request) {
@@ -79,69 +104,84 @@ function storeOn(files: Files): Store {
       await files.write(`links/${request.managerHash}`, JSON.stringify(request.id));
     },
     requestIdFor: (hash) => json<string>(`links/${hash}`),
-    getRequest: (id) => json<StoredRequest>(`requests/${id}/request`),
+    getRequest,
     async load(id) {
       const folder = `requests/${id}`;
       const paths = await files.list(folder);
-      if (!paths.includes(`${folder}/request`)) return null;
-      const [saved, plan, added, signed] = await Promise.all([
-        json<StoredRequest>(`${folder}/request`, false),
-        paths.includes(`${folder}/plan`) ? json<FollowUpPlan>(`${folder}/plan`) : null,
+      const numbered = paths.filter((p) => p.startsWith(`${folder}/entries/`));
+      const [saved, entries, signed] = await Promise.all([
+        getRequest(id),
         // Entries never change once written, so a cached copy is right.
-        Promise.all(paths.filter((p) => p.startsWith(`${folder}/events/`)).map((p) => json<RecordEvent[]>(p, false))),
+        Promise.all(numbered.map((p) => json<Entry>(p, false))),
         Promise.all(paths.filter((p) => p.startsWith(`${folder}/signed/`) && p.endsWith("/job")).map((p) => json<Job>(p))),
       ]);
       if (!saved) return null;
-      return { saved, plan: plan ?? undefined, version: added.length, events: [saved.first, ...added.flatMap((e) => e ?? [])], signed: signed.filter((j) => j !== null) };
+      return {
+        saved,
+        version: Number(numbered.at(-1)?.split("/").at(-1) ?? 0),
+        events: [saved.first, ...entries.flatMap((e) => e?.events ?? [])],
+        plan: entries.findLast((e) => e?.plan)?.plan,
+        signed: signed.filter((j) => j !== null),
+      };
     },
     async hasNews(id, version) {
-      const [next, request] = await Promise.all([files.read(`requests/${id}/events/${eventName(version + 1)}`, true), files.read(`requests/${id}/request`, true)]);
+      const [next, request] = await Promise.all([files.read(entryPath(id, version + 1), true), getRequest(id)]);
       return next !== null || request === null;
     },
-    // Entries are numbered files that are never overwritten. When two arrive together, one takes the next number.
-    async append(id, version, events) {
-      const data = JSON.stringify(events);
-      for (let n = version + 1; n < version + 30; n++) {
-        const path = `requests/${id}/events/${eventName(n)}`;
-        const mine = (await files.create(path, data)) || (await files.read(path, true))?.toString("utf8") === data;
-        if (!mine) continue;
-        // If the worker deleted everything a moment ago, leave nothing behind.
-        if (!(await files.read(`requests/${id}/request`, true))) await files.remove([path]);
-        return n;
-      }
-      throw new Error("Could not add to the record.");
+    // Entries are numbered files that are never overwritten. Getting the next number proves nothing changed since the caller looked.
+    async append(id, number, entry) {
+      const path = entryPath(id, number);
+      if (!(await files.create(path, JSON.stringify(entry)))) return "taken";
+      // A deletion marks the request before it looks for files, and we look for the mark after writing. So one of the two removes this file.
+      if (await getRequest(id)) return "saved";
+      await files.remove([path]);
+      return "gone";
     },
-    savePlan: (id, plan) => files.write(`requests/${id}/plan`, JSON.stringify(plan)),
     putVideo: (folder, bytes) => files.write(`${folder}/clip`, bytes),
     getVideo: (folder) => files.read(`${folder}/clip`, true),
     deleteVideo: (folder) => files.remove([`${folder}/clip`]),
+    createJob: (job) => files.create(`${job.id}/job`, JSON.stringify(job)),
     putJob: (job) => files.write(`${job.id}/job`, JSON.stringify(job)),
     getJob: (id) => json<Job>(`${id}/job`),
     deleteJob: (id) => files.remove([`${id}/job`]),
+    async claim(path) {
+      const now = Date.now();
+      if (await files.create(path, `${now} ${randomUUID()}`)) return { mine: true, at: now };
+      return { mine: false, at: parseInt((await files.read(path, true))?.toString("utf8") ?? "") || now };
+    },
+    isClaimed: async (path) => (await files.read(path, true)) !== null,
+    release: (path) => files.remove([path]),
     async listReadings() {
       const paths = (await files.list("readings")).filter((p) => p.endsWith("/job"));
       return (await Promise.all(paths.map((p) => json<Job>(p)))).filter((j) => j !== null);
     },
-    async deleteAll(id) {
-      const request = await json<StoredRequest>(`requests/${id}/request`);
-      if (request) await files.remove([`requests/${id}/request`, `links/${request.managerHash}`]); // both links stop first
-      await files.remove(await files.list(`requests/${id}`));
+    async deleteAll(id, finish) {
+      const mark = `requests/${id}/request`;
+      const found = await json<StoredRequest | Deleted>(mark);
+      if (!found) return false;
+      if (!("deleted" in found)) await files.write(mark, JSON.stringify({ deleted: true, managerHash: found.managerHash } satisfies Deleted));
+      await files.remove([`links/${found.managerHash}`]);
+      const paths = (await files.list(`requests/${id}`)).filter((p) => p !== mark);
+      const jobs = await Promise.all(paths.filter((p) => p.endsWith("/job")).map((p) => json<Job>(p)));
+      await finish(jobs.filter((j) => j !== null));
+      await files.remove(paths);
+      return true;
     },
     async countUse(what, visitor, limits) {
-      const at = new Date().toISOString();
-      const folder = `uses/${at.slice(0, 10)}/${what}`;
-      if (full.has(folder)) return "everyone";
-      if (full.has(`${folder}/${visitor}`)) return "visitor";
-      // Written first and counted after, so many runs started at once can't all slip under the limit.
-      const mine = `${folder}/${at.replace(/\W/g, "")}-${visitor}-${randomUUID().slice(0, 8)}`;
-      await files.write(mine, "1");
-      const all = await files.list(folder);
-      const before = all.slice(0, all.indexOf(mine));
-      const over = before.length >= limits.everyone ? "everyone" : before.filter((p) => p.includes(`-${visitor}-`)).length >= limits.visitor ? "visitor" : null;
-      if (!over) return "ok";
-      full.add(over === "everyone" ? folder : `${folder}/${visitor}`);
+      const folder = `uses/${new Date().toISOString().slice(0, 10)}/${what}`;
+      const [everyone, one] = [`${folder}/all`, `${folder}/${visitor}`];
+      if (full.has(everyone)) return "everyone";
+      if (full.has(one)) return "visitor";
+      const taken = await files.list(folder);
+      const mine = await takeNumber(one, taken, limits.visitor);
+      if (!mine) {
+        full.add(one);
+        return "visitor";
+      }
+      if (await takeNumber(everyone, taken, limits.everyone)) return "ok";
+      full.add(everyone);
       await files.remove([mine]);
-      return over;
+      return "everyone";
     },
   };
 }

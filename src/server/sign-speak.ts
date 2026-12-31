@@ -1,4 +1,4 @@
-import type { Line } from "./store";
+import type { Line } from "./store.ts";
 
 export type Clip = { bytes: Buffer; type: "video/mp4" | "video/webm" };
 

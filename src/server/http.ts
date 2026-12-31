@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { SignSpeakError } from "./sign-speak";
-import { store, type Loaded, type StoredRequest } from "./store";
+import { SignSpeakError } from "./sign-speak.ts";
+import { store, type Loaded, type StoredRequest } from "./store.ts";
 
 export class Problem extends Error {
   constructor(readonly status: number, readonly code: string, message: string, readonly more: object = {}) {

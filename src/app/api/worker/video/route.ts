@@ -1,5 +1,5 @@
-import { file, openRequest, Problem, route } from "@/server/http";
-import { requestFolder, store } from "@/server/store";
+import { file, openRequest, Problem, route } from "../../../../server/http.ts";
+import { requestFolder, store } from "../../../../server/store.ts";
 
 export const GET = route(async (request) => {
   const { id, video: type } = await openRequest(request, "worker");

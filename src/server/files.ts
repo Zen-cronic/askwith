@@ -79,8 +79,9 @@ export function blobFiles(root: string): Files {
         await put(at(path), data, options());
         return true;
       } catch (error) {
-        if (error instanceof Error && /already exists/.test(error.message)) return false;
-        throw error;
+        if (!(error instanceof Error && /already exists/.test(error.message))) throw error;
+        // A write that was sent again after a lost answer finds its own file. What we write is never the same twice.
+        return (await this.read(path, true))?.toString("utf8") === data;
       }
     },
     remove: async (paths) => void (paths.length && (await del(paths.map(at)))),

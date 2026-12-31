@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { dayAt, isTimeZone } from "@/lib/dates";
-import { conflicts } from "@/lib/facts";
-import type { Setting } from "@/lib/types";
-import { dropJob, refuseBlocked } from "@/server/clips";
-import { countUse, hash, jsonBody, newToken, Problem, reply, route, tokenHash } from "@/server/http";
-import { linesOf, mustBeTrue, seriesOf } from "@/server/input";
-import { readingFolder, requestFolder, store, type StoredRequest } from "@/server/store";
+import { dayAt, isTimeZone } from "../../../lib/dates.ts";
+import { conflicts } from "../../../lib/facts.ts";
+import type { Setting } from "../../../lib/types.ts";
+import { dropJob, refuseBlocked } from "../../../server/clips.ts";
+import { countUse, hash, jsonBody, newToken, Problem, reply, route, tokenHash } from "../../../server/http.ts";
+import { linesOf, mustBeTrue, seriesOf } from "../../../server/input.ts";
+import { readingFolder, requestFolder, store, type StoredRequest } from "../../../server/store.ts";
 
 export const maxDuration = 50;
 
@@ -23,7 +23,7 @@ export const POST = route(async (request) => {
   if (!isTimeZone(body.timeZone)) throw new Problem(400, "check_input", "The time zone is missing.");
   refuseBlocked(series.name, series.place, words);
   const at = new Date().toISOString();
-  if (series.lastDate < dayAt(at, body.timeZone)) throw new Problem(400, "check_input", "All of these meetings are in the past.");
+  if (meetings.at(-1)!.date < dayAt(at, body.timeZone)) throw new Problem(400, "check_input", "All of these meetings are in the past.");
   const questions = conflicts(words, series);
   if (questions.length && body.datesChecked !== true) {
     throw new Problem(409, "check_dates", "The words and the typed dates or times differ.", { questions });

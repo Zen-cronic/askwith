@@ -1,6 +1,7 @@
-import { advance, mostSigned, signedView, startSigned } from "@/server/clips";
-import { countUse, open, openRequest, Problem, reply, route, switches } from "@/server/http";
-import { signedFolder, store } from "@/server/store";
+import { advance, beginSigning, mostSigned, mostTries, newSigned, signedJob, signedView } from "../../../../server/clips.ts";
+import { countUse, open, openRequest, Problem, reply, route, switches } from "../../../../server/http.ts";
+import { signedFolder, store } from "../../../../server/store.ts";
+import { gone } from "../../../../server/views.ts";
 
 export const maxDuration = 50;
 
@@ -17,19 +18,30 @@ export const POST = route(async (request) => {
   const { saved, events, signed } = await open(request, "worker");
   const said = events.find((e) => e.id === id);
   if (said?.type !== "reply") throw new Problem(404, "no_such_reply", "That reply is not in this request.");
-  const folder = signedFolder(saved.id, id);
-  const before = signed.find((job) => job.id === folder);
-  if (before && before.state !== "failed") return reply(signedView(before));
+  const tries = signed.filter((job) => job.id.split("/").at(-2) === id);
+  const last = tries.at(-1);
+  if (last && last.state !== "failed") return reply(signedView(last));
+  if (tries.length >= mostTries) return reply(signedView(last!));
   if ([...said.text].length > mostSigned) throw new Problem(422, "too_long", `Only replies up to ${mostSigned} characters are signed. The written reply is still here.`);
-  await countUse(request, "signed");
-  return reply(signedView(await startSigned(folder, said.text)), 202);
+
+  const job = newSigned(signedFolder(saved.id, id, tries.length + 1), said.text);
+  if (!(await store().createJob(job))) return reply({ state: "making" }, 202); // another tab was first
+  try {
+    await countUse(request, "signed");
+  } catch (error) {
+    await store().deleteJob(job.id);
+    throw error;
+  }
+  const started = await beginSigning(job);
+  if (started.state === "failed") throw gone(); // deleted while it was starting
+  return reply(signedView(started), 202);
 });
 
 // Ask every few seconds while it runs: making, then checking, then ready or held back.
 export const GET = route(async (request) => {
   const id = asked(request);
   const saved = await openRequest(request, "worker");
-  const job = await store().getJob(signedFolder(saved.id, id));
+  const job = await signedJob(saved.id, id);
   if (!job) throw new Problem(404, "not_started", "There is no signed version yet.");
   return reply(signedView(await advance(job)));
 });

@@ -1,8 +1,8 @@
-import { advance, dropJob, mostBytes, mostSeconds, readingView, startReading, tidy, tooBig, tooLong, videoType } from "@/server/clips";
-import { countUse, formBody, hash, newToken, Problem, reply, route, switches, tokenHash } from "@/server/http";
-import { mustBeTrue } from "@/server/input";
-import { readingFolder, store } from "@/server/store";
-import { withLength } from "@/server/webm";
+import { advance, dropJob, mostBytes, mostSeconds, readingView, startReading, tidy, tooBig, tooLong, videoType } from "../../../server/clips.ts";
+import { countUse, formBody, hash, newToken, Problem, reply, route, switches, tokenHash } from "../../../server/http.ts";
+import { mustBeTrue } from "../../../server/input.ts";
+import { readingFolder, store } from "../../../server/store.ts";
+import { withLength } from "../../../server/webm.ts";
 
 export const maxDuration = 50;
 
