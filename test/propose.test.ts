@@ -102,11 +102,11 @@ describe("S4 the days in order", () => {
   });
 
   it("S4: a day named twice comes back once", () => {
-    expect(proposeDays("Every Tuesday in January. Tuesday and Thursday, please.", today)).toEqual(january);
+    expect(proposeDays("Every Tuesday, Thursday and Tuesday in January.", today)).toEqual(january);
   });
 
   it("S4 DERIVED: a day named in full and in short comes back once", () => {
-    expect(proposeDays("Every Tuesday in January. Tue and Thu, please.", today)).toEqual(january);
+    expect(proposeDays("Every Tuesday, Tue and Thu in January.", today)).toEqual(january);
   });
 
   it("S4 DERIVED: Sunday comes before Saturday", () => {
@@ -355,5 +355,92 @@ describe("S10 may and march in small letters", () => {
 
   it("S10 DERIVED: a small may beside a capital May is not the only month", () => {
     expect(proposeDays("We may meet every Tuesday in May.", today)).toMatchObject({ weekdays: [2], label: "Tuesdays in May" });
+  });
+});
+
+describe("S12 one list of days that repeats", () => {
+  it.each([
+    ["every", "We meet every Tuesday and Thursday in January."],
+    ["each", "We meet each Tuesday and Thursday in January."],
+    ["on", "We meet on Tuesday and Thursday in January."],
+    ["plural days", "Tuesdays and Thursdays in January, please."],
+    ["the short form next to the month", "Tue and Thu in Jan"],
+  ])("S12: proposes with %s", (_what, text) => {
+    expect(proposeDays(text, today)).toEqual(january);
+  });
+
+  it.each([
+    ["three plural days", "Mondays, Wednesdays and Fridays in January."],
+    ["a comma before the and", "Every Monday, Wednesday, and Friday in January."],
+  ])("S12 DERIVED: reads one list with %s", (_what, text) => {
+    expect(proposeDays(text, today)).toMatchObject({ weekdays: [1, 3, 5], label: "Mondays, Wednesdays and Fridays in January" });
+  });
+
+  it("S12: null when a weekday is also named for something else", () => {
+    expect(proposeDays("Every Tuesday in January. Please reply by Friday.", today)).toBeNull();
+  });
+
+  it.each([
+    ["the other weekday first", "Please reply by Friday. We meet every Tuesday in January."],
+    ["the other weekday in short", "Every Tuesday in January. Please reply by Fri."],
+    ["the same weekday named for something else", "Every Tuesday in January. Please reply by Tuesday."],
+    ["the other weekday after on", "I asked you on Monday. We meet every Tuesday in January."],
+    ["a second weekday after the month", "Every Tuesday in January and Thursday."],
+    ["plural days and a weekday for something else", "Tuesdays and Thursdays in January. Our Friday call is separate."],
+    ["a weekday that doesn't repeat", "The Tuesday meeting is in January."],
+    ["only a day to reply by", "We meet in January. Please reply by Friday."],
+  ])("S12 DERIVED: null with %s", (_what, text) => {
+    expect(proposeDays(text, today)).toBeNull();
+  });
+
+  it.each([
+    ["extra spaces", "Every  Tuesday   and  Thursday  in   January."],
+    ["line breaks", "Every Tuesday\nand Thursday\nin January."],
+  ])("S12: %s change nothing in a clear request", (_what, text) => {
+    expect(proposeDays(text, today)).toEqual(january);
+  });
+
+  it("S12: null with every other and two spaces", () => {
+    expect(proposeDays("Every  other Tuesday in January.", today)).toBeNull();
+  });
+
+  it.each([
+    ["every other", "Every\nother Tuesday in January."],
+    ["every second", "Every   second Tuesday in January."],
+    ["every two weeks", "Every two\nweeks on Tuesday, starting in January."],
+    ["apart from", "Every Tuesday in January, apart\n from the holiday week."],
+    ["a range", "Mondays  to\nFridays in January."],
+    ["between", "Between  Monday\nand  Friday in January."],
+    ["a date", "Every Tuesday in January, starting January\n 5."],
+  ])("S12 DERIVED: null with %s across extra spaces or lines", (_what, text) => {
+    expect(proposeDays(text, today)).toBeNull();
+  });
+});
+
+describe("S13 counts of times and other years", () => {
+  it.each([
+    ["twice per month", "We meet twice per month on Tuesday in January."],
+    ["once", "We meet once on Tuesday in January."],
+    ["three times", "We meet three times on Tuesday in January."],
+    ["3 times", "We meet 3 times on Tuesday in January."],
+    ["the year 2100", "Every Tuesday in January 2100."],
+  ])("S13: null with %s", (_what, text) => {
+    expect(proposeDays(text, today)).toBeNull();
+  });
+
+  it.each([
+    ["Twice at the start", "Twice monthly on Tuesdays in January."],
+    ["ONCE in capitals", "ONCE EACH MONTH ON TUESDAY IN JANUARY."],
+    ["two times", "We meet two times per month on Tuesdays in January."],
+    ["a count and a line break", "We meet two\ntimes on Tuesdays in January."],
+    ["a year long ago", "Every Tuesday in January 1999."],
+    ["a year far from the month", "Every Tuesday in January. The plan runs until 2030."],
+    ["a four-digit room", "Every Tuesday in January in room 1204."],
+  ])("S13 DERIVED: null with %s", (_what, text) => {
+    expect(proposeDays(text, today)).toBeNull();
+  });
+
+  it("S13 DERIVED: the year S3 would choose is fine away from the month", () => {
+    expect(proposeDays("For 2027, we meet every Tuesday and Thursday in January.", today)).toEqual(january);
   });
 });
