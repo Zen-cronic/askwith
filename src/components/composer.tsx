@@ -612,6 +612,9 @@ export function Composer(props: Props) {
                 </button>
                 {!(decision && props.local) && again}
                 {clip && type}
+                {!decision && !dates && (
+                  <small>To approve, fill in the meeting name, place, days, dates and times.</small>
+                )}
               </div>
             </>
           )}
