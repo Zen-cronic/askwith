@@ -51,9 +51,9 @@ We found no study showing that follow-up questions get interpreters booked, so w
 
 ## How it works
 
-![How Askwith works. The worker signs once. Sign-Speak IRIS 5 turns the ASL into English, the worker approves it, and the manager gets a private link. The manager replies, and Askwith asks whether an interpreter is booked. If not, it asks again. If so, that meeting is booked. The manager's reply can also be signed by Sign-Speak's avatar. IRIS 5 reads that clip back, and Askwith shows the ASL to the worker only if the dates match.](docs/how-it-works.png)
+![How Askwith works. A Deaf worker signs once. Sign-Speak IRIS 5 turns the ASL into English for the manager, who replies in writing. Is an interpreter booked? If not, the manager is asked again. If so, that meeting is booked. Below, Sign-Speak's avatar signs the reply for the worker, and IRIS 5 reads it back.](docs/how-it-works.png)
 
-*Blue boxes are Sign-Speak. The signed reply along the bottom is made when the worker asks for it.*
+*Blue boxes are Sign-Speak. The worker approves the English before the manager sees it, and the reply is signed only when the worker asks.*
 
 1. **The worker signs.** They record a clip, upload one, or choose "Type instead", which leads to the same place. If IRIS 5 returns the days and the month, the app offers them: "Tuesdays and Thursdays in January." One tap lists the eight meetings, and the worker checks them. If the pattern isn't clear, as in "every other Tuesday", the app offers nothing and the worker picks the days. Times are entered by hand. If the English and the listed meetings differ, the app asks which is right.
 2. **The worker approves the English.** The manager sees nothing before that. Sharing the video is a separate choice, off by default. If it is shared, the approved words play under it as captions.
