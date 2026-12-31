@@ -32,6 +32,26 @@ describe("R7 holding back a signed clip", () => {
     expect(factsMatch(source, readBack)).toEqual({ ok: true, missing: [], added: [] });
   });
 
+  it.each([
+    ["The interpreter booked for Tuesday is not yet booked for Thursday.", "Tuesday is not booked while Thursday is."],
+    ["Tuesday is not booked yet Thursday is.", "Tuesday is booked, not Thursday."],
+    ["The one for Tuesday is not booked for Thursday.", "Tuesday is not booked yet Thursday is."],
+    ["Tuesday and Thursday are not booked.", "Tuesday is booked and Thursday is not."],
+  ])("holds the clip when a not may have moved: %j read as %j", (source, readBack) => {
+    for (const { ok, missing, added } of [factsMatch(source, readBack), factsMatch(readBack, source)]) {
+      expect(ok).toBe(false);
+      expect(missing.length + added.length).toBeGreaterThan(0);
+    }
+  });
+
+  it.each([
+    ["The interpreter booked for Tuesday is not yet booked for Thursday.", "The interpreter booked for Tuesday isn't yet booked for Thursday."],
+    ["It is not booked for Tuesday at 9:00.", "It isn't booked at 9:00 on Tuesday."],
+    ["The interpreter is not yet booked for Tuesday.", "The interpreter isn't booked for Tuesday yet."],
+  ])("still passes when the not clearly stays: %j read as %j", (source, readBack) => {
+    expect(factsMatch(source, readBack)).toEqual({ ok: true, missing: [], added: [] });
+  });
+
   it("names what was lost and what was added", () => {
     const result = factsMatch("It is booked for January 5.", "It is not booked for January 4.");
     expect(result.missing).toEqual(["January 5"]);

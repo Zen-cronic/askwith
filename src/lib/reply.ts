@@ -76,8 +76,10 @@ function booked(sentence: string): boolean {
 const notAvailable = /^(?: (?!(?:if|when|because|since|as|unless|until|and|where)\b)[\w-]+){0,3} (?:unavailable|impossible|no longer|out of the question|not|(?:are|is|was|were|wo|ca|do|does|could|would)n't|cannot)\b/;
 
 // "Captions, notes and a transcript" is one list, and one "unavailable" or "can't" covers all of it. So only its first name is kept.
-const thing = `(?:(?:a|an|the|any|some|live|written|typed|meeting|video)\\s+)*(?:${captions}|${notes})`;
-const listed = new RegExp(`\\b(${thing})(?:(?:\\s*,\\s*(?:(?:and|or|nor)\\s+)?|\\s+(?:and|or|nor)\\s+)(?:also\\s+)?${thing}\\b)+`, "g");
+// Up to three words may describe each one ("automatic transcripts"), but not words that start a new offer ("we can send notes").
+const starts = "i|we|you|he|she|they|it|there|this|that|someone|somebody|people|is|are|was|were|be|not|but|so|if|can|could|will|would|may|might|should|do|does|have|has|send|share|give|take|takes|make|provide|offer|use|get|write|turn|try";
+const thing = `(?:(?!(?:${starts})\\b)[\\w-]+\\s+){0,3}(?:${captions}|${notes})`;
+const listed = new RegExp(`\\b(${captions}|${notes})(?:(?:\\s*,\\s*(?:(?:and|or|nor)\\s+)?|\\s+(?:and|or|nor)\\s+)${thing}\\b)+`, "g");
 
 // "We can't do captions" is not an offer. "You don't have to come" is.
 const offered = (sentence: string) =>

@@ -113,23 +113,44 @@ function scan(text: string): { facts: Found[]; rest: string } {
 }
 const factsIn = (text: string) => scan(text).facts;
 
-// Which day, date or time each "not" or "no" belongs to: the next one in the same part of the sentence, or else the
-// one before it, or else the nearest in the same sentence.
-function negationsIn(text: string): Fact[] {
+// "Tuesday and Thursday", "Tuesday, January 5 at 9": nothing but joining words between them, so they are said together.
+const together = /^\s*,?\s*(?:(?:and|or|at|on|in|the|for|from|to|through|until)\s+)*$/;
+
+// Which days, dates or times each "not" or "no" belongs to: the nearest after it in the same part of the sentence, or
+// else the nearest before it, or else in the same sentence. With some on both sides it could be either, so it is unclear.
+function negationsIn(text: string): { nots: Fact[]; unclear: string[] } {
   const { facts, rest } = scan(text);
-  const ends = (pattern: RegExp) => [...rest.matchAll(pattern)].map((m) => m.index);
-  const part = (marks: number[], at: number) => marks.filter((m) => m < at).length;
-  const [sentences, clauses] = [ends(/[.!?;\n]/g), ends(/[.!?;\n,]|\b(?:and|but|while|whereas|although|though|yet)\b/g)];
-  const when = facts.filter((f) => ["weekday", "date", "month", "day", "time"].includes(f.type));
-  return facts.filter((f) => f.type === "negation").map((not) => {
-    const nearest = (marks: number[]) => {
-      const near = when.filter((f) => part(marks, f.at) === part(marks, not.at));
-      return near.find((f) => f.at > not.at) ?? near.findLast((f) => f.at < not.at);
-    };
-    const to = nearest(clauses) ?? nearest(sentences);
-    return { type: "negation", key: `${not.key} ${to ? `${to.type} ${to.key}` : ""}`, label: to ? `"${not.label}" with ${to.label}` : `"${not.label}" on its own` };
+  const isWhen = (f: Fact) => ["weekday", "date", "month", "day", "time"].includes(f.type);
+  const joined = facts.flatMap((f, i) => {
+    const next = facts[i + 1];
+    return next && isWhen(f) && isWhen(next) && together.test(rest.slice(f.at, next.at).replaceAll("\u0000", "")) ? [[f.at, next.at]] : [];
   });
+  const ends = (pattern: RegExp) => [...rest.matchAll(pattern)].map((m) => m.index).filter((at) => !joined.some(([from, to]) => at > from && at < to));
+  const part = (marks: number[], at: number) => marks.filter((m) => m < at).length;
+  const [sentences, clauses] = [ends(/[.!?;\n]/g), ends(/[.!?;\n,]|\b(?:and|but|while|whereas|although|though)\b/g)];
+  const unclear: string[] = [];
+  const nots = facts.filter((f) => f.type === "negation").map((not): Fact => {
+    const near = (marks: number[]) => facts.filter((f) => isWhen(f) && part(marks, f.at) === part(marks, not.at));
+    const close = near(clauses).length ? near(clauses) : near(sentences);
+    const [before, after] = [close.filter((f) => f.at < not.at), close.filter((f) => f.at > not.at)];
+    if (before.length && after.length) unclear.push(`whether "${not.label}" goes with ${labels(before).join(", ")} or ${labels(after).join(", ")}`);
+    // The nearest one, and those said together with it
+    const to = after.length ? after.slice(0, 1) : before.slice(-1);
+    for (let more = true; more; ) {
+      const next = close.find((f) => !to.includes(f) && joined.some(([a, b]) => to.some((t) => (a === t.at && b === f.at) || (a === f.at && b === t.at))));
+      if (next) to.push(next);
+      more = !!next;
+    }
+    to.sort((a, b) => a.at - b.at);
+    const key = to.map((f) => `${f.type} ${f.key}`).sort().join(", ");
+    return { type: "negation", key: `${not.key} ${key}`, label: to.length ? `"${not.label}" with ${labels(to).join(", ")}` : `"${not.label}" on its own` };
+  });
+  return { nots, unclear };
 }
+
+// The same sentence, apart from capitals, punctuation and short forms like "isn't".
+const wordsOf = (text: string) =>
+  plain(text).replace(/\bcan't\b|\bcannot\b/g, "can not").replace(/\bwon't\b/g, "will not").replace(/n't\b/g, " not").replace(/[^a-z0-9:]+/g, " ").trim();
 
 const same = (a: Fact, b?: Fact) => a.type === b?.type && a.key === b.key;
 
@@ -158,8 +179,13 @@ export function factsMatch(source: string, readBack: string): { ok: boolean; mis
     const several = a.some((x) => a.some((y) => x.type === y.type && x.key !== y.key));
     if (several && a.some((fact, i) => !same(fact, b[i]))) return { ok: false, missing: [`the order: ${labels(a).join(", ")}`], added: [] };
     // "Tuesday, not January 7" must not pass as "January 7, not Tuesday".
-    const [nots, readNots] = [negationsIn(source), negationsIn(readBack)];
-    const moved = { missing: labels(without(nots, readNots)), added: labels(without(readNots, nots)) };
+    const [said, read] = [negationsIn(source), negationsIn(readBack)];
+    const moved = { missing: labels(without(said.nots, read.nots)), added: labels(without(read.nots, said.nots)) };
+    // When it is unclear which day a "not" belongs to, only the same words will do.
+    if (wordsOf(source) !== wordsOf(readBack)) {
+      moved.missing.push(...said.unclear);
+      moved.added.push(...read.unclear);
+    }
     return { ok: !moved.missing.length && !moved.added.length, ...moved };
   }
   return { ok: false, missing, added };
