@@ -38,30 +38,41 @@ export function Brand() {
   return <div className="land-brand"><Mark />Still Asking</div>;
 }
 
-export function Portrait({ role, happy = false }: { happy?: boolean; role: "worker" | "manager" | "interpreter" }) {
+// People keep natural colours. Pink and green belong to the days and the page.
+const people = {
+  worker: { skin: "#a96b4c", shade: "#7e4a34", hair: "#2b1d18", top: "#4d6b87", fold: "#334d66" },
+  manager: { skin: "#f1c8ad", shade: "#d19d80", hair: "#6a4531", top: "#555a61", fold: "#383c42" },
+  employee: { skin: "#8a5539", shade: "#643a26", hair: "#1d1715", top: "#8d9299", fold: "#666b72" },
+  interpreter: { skin: "#d39a76", shade: "#a86e50", hair: "#17171a", top: "#2a2c30", fold: "#121316" },
+};
+
+export function Portrait({ role, happy = false }: { happy?: boolean; role: keyof typeof people }) {
   const manager = role === "manager";
   const interpreter = role === "interpreter";
-  const face = manager ? "var(--panel)" : interpreter ? "var(--waiting)" : "var(--band)";
-  const shade = manager ? "var(--land-mint)" : "var(--land-rose)";
+  const { skin, shade, hair, top, fold } = people[role];
   return (
     <svg aria-hidden="true" className="land-person" data-role={role} viewBox="0 0 164 174">
       <g transform={manager ? "translate(164 0) scale(-1 1)" : undefined}>
-        <g fill="var(--ink)">
+        <g fill={hair}>
           {manager ? <path d="M47 94C17 63 32 16 74 16c25 0 40 14 61 3 11 20-3 36-15 39Z"/> :
             interpreter ? <><circle cx="62" cy="26" r="25"/><rect x="30" y="23" width="99" height="120" rx="42"/></> :
+            role === "employee" ? <>
+              <circle cx="48" cy="54" r="21"/><circle cx="62" cy="35" r="22"/>
+              <circle cx="88" cy="28" r="22"/><circle cx="113" cy="39" r="20"/><circle cx="124" cy="56" r="14"/>
+            </> :
             <>
               <circle cx="36" cy="62" r="29"/><circle cx="55" cy="37" r="30"/>
               <circle cx="87" cy="31" r="28"/><circle cx="115" cy="48" r="25"/>
               <circle cx="40" cy="95" r="28"/><circle cx="67" cy="93" r="37"/>
             </>}
         </g>
-        <path fill={manager ? "var(--land-rose)" : "var(--land-green)"} d="M6 161q6-50 73-50t79 50q2 11-10 11H17q-13 0-11-11"/>
-        <path fill={manager ? "var(--action)" : "var(--booked)"} d="M21 172q1-60 63-60t74 49q2 11-10 11Z"/>
+        <path fill={fold} d="M6 161q6-50 73-50t79 50q2 11-10 11H17q-13 0-11-11"/>
+        <path fill={top} d="M21 172q1-60 63-60t74 49q2 11-10 11Z"/>
         <path fill="var(--paper)" d="M49 118l19 30 14-14 14 14 17-30-29-10Z"/>
         <path fill={shade} d="M63 90h38v30l-19 14-19-14Z"/>
         <rect x="40" y="33" width="86" height="83" rx="37" fill={shade}/>
-        <rect x="51" y="32" width="78" height="81" rx="35" fill={face}/>
-        <path fill="var(--ink)" d={manager ? "M40 72Q18 26 84 24l48 8q-1 27-68 18L52 74Z" :
+        <rect x="51" y="32" width="78" height="81" rx="35" fill={skin}/>
+        <path fill={hair} d={manager ? "M40 72Q18 26 84 24l48 8q-1 27-68 18L52 74Z" :
           interpreter ? "M39 76Q24 15 90 26q39 0 40 36-28-1-39-24-11 24-52 38" :
           "M40 77Q29 28 75 26l56 14q-1 20-23 10-14 19-31 5-5 16-20 11l-4 13Z"}/>
         <g stroke="var(--ink)" strokeWidth="4">
@@ -169,7 +180,7 @@ export function Room({ beat }: { beat: number }) {
 export function ImpactArt({ change = false }: { change?: boolean }) {
   return (
     <div className="land-impact-art" aria-hidden="true">
-      <Portrait role="worker" />
+      <Portrait role={change ? "worker" : "employee"} />
       <Portrait role="manager" />
       <div className="land-desk" />
       <div className="land-pile">

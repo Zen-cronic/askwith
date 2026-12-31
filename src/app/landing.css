@@ -111,8 +111,6 @@
 .land-dated strong { font: 800 19px/1.2 var(--display); }
 .land-meetings .meeting-art { order: -1; width: min(8.4vh,76px); }
 .land-meetings .land-open .meeting-art { --land-page: var(--waiting); }
-.land-reason .land-person[data-role="worker"] { --band: var(--waiting); }
-.land-reason .land-person[data-role="manager"] { --action: var(--land-rose); }
 .land-controls { margin-top: 10px; }
 .land-controls button {
   color: var(--ink);
